@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #2e7d32;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.gp-card {
+  @apply rounded-2xl border border-surfaceborder bg-white shadow-sm dark:border-[#2B3D2B] dark:bg-[#182218];
+  overflow-wrap: anywhere;
+}
+
+.gp-hero {
+  background: linear-gradient(135deg, #152618 0%, #2e7d32 60%, #101510 100%);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

@@ -1,0 +1,301 @@
+import React, { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiClient, extractApiError } from "../api/client";
+import { useAuth } from "../context/AuthContext";
+import { CropAdviceSubNav, Layout } from "../components/Layout";
+import { InfoBadge, QueryErrorCard, StaleNotice } from "../components/InfoBadge";
+import { RecommendationCard } from "../components/RecommendationCard";
+import type {
+  FarmerObservation,
+  FieldParcel,
+  IrrigationResponse,
+  SoilMoistureResponse,
+} from "../types/api";
+
+export const IrrigationSoilPage: React.FC = () => {
+  const { selectedFieldId, t } = useAuth();
+  const qc = useQueryClient();
+  const [method, setMethod] = useState("drip");
+  const [obsType, setObsType] = useState("soil_moisture");
+  const [obsValue, setObsValue] = useState("");
+  const [obsNote, setObsNote] = useState("");
+  const [obsMsg, setObsMsg] = useState<string | null>(null);
+
+  const fieldsQuery = useQuery({
+    queryKey: ["fields"],
+    queryFn: async () => (await apiClient.get<FieldParcel[]>("/api/v1/fields")).data,
+  });
+  const fields = fieldsQuery.data || [];
+  const activeField = fields.find((f) => f.id === selectedFieldId) || fields[0] || null;
+
+  const moistureQuery = useQuery({
+    queryKey: ["soil-moisture", activeField?.id],
+    enabled: Boolean(activeField?.id),
+    queryFn: async () =>
+      (await apiClient.get<SoilMoistureResponse>(`/api/v1/satellite/moisture/${activeField!.id}`)).data,
+  });
+
+  const irrigationQuery = useQuery({
+    queryKey: ["irrigation", activeField?.id, method],
+    enabled: Boolean(activeField?.id),
+    queryFn: async () =>
+      (
+        await apiClient.get<IrrigationResponse>(`/api/v1/fields/${activeField!.id}/irrigation`, {
+          params: { irrigation_method: method },
+        })
+      ).data,
+  });
+
+  const obsQuery = useQuery({
+    queryKey: ["observations", activeField?.id],
+    enabled: Boolean(activeField?.id),
+    queryFn: async () =>
+      (await apiClient.get<FarmerObservation[]>(`/api/v1/fields/${activeField!.id}/observations`)).data,
+  });
+
+  const obsMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeField) throw new Error("Select a field parcel first.");
+      const res = await apiClient.post<FarmerObservation>(
+        `/api/v1/fields/${activeField.id}/observations`,
+        {
+          field_id: activeField.id,
+          observation_type: obsType,
+          observed_value: obsValue ? Number(obsValue) : null,
+          observed_text: obsNote.trim() || null,
+          unit: obsType.includes("soil") ? "%" : undefined,
+        }
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      setObsMsg("Observation saved and integrated into irrigation & AI intelligence.");
+      setObsValue("");
+      setObsNote("");
+      qc.invalidateQueries({ queryKey: ["observations", activeField?.id] });
+      qc.invalidateQueries({ queryKey: ["soil-moisture", activeField?.id] });
+      qc.invalidateQueries({ queryKey: ["irrigation", activeField?.id] });
+      qc.invalidateQueries({ queryKey: ["unified-intel", activeField?.id] });
+    },
+    onError: (err) => setObsMsg(extractApiError(err)),
+  });
+
+  return (
+    <Layout fields={fields}>
+      <div className="space-y-6">
+        <CropAdviceSubNav />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold">{t("Does Your Field Need Water?", "உங்கள் வயலுக்கு நீர் தேவையா?")}</h1>
+            <p className="text-sm text-[#606860] dark:text-[#9EAFA0]">
+              Soil wetness, crop water need, and exact irrigation amounts in litres for your active field.
+            </p>
+          </div>
+          <select
+            aria-label="Irrigation method"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold dark:border-[#2B3D2B] dark:bg-[#182218]"
+          >
+            <option value="drip">Drip Irrigation</option>
+            <option value="sprinkler">Sprinkler</option>
+            <option value="pivot">Center Pivot</option>
+            <option value="flood">Basin / Furrow Flood</option>
+          </select>
+        </div>
+
+        {(moistureQuery.isError || irrigationQuery.isError) && (
+          <QueryErrorCard
+            title="Could not load soil water update"
+            error={moistureQuery.error || irrigationQuery.error}
+            onRetry={() => {
+              void moistureQuery.refetch();
+              void irrigationQuery.refetch();
+            }}
+          />
+        )}
+
+        <StaleNotice
+          isCached={moistureQuery.data?.information_type === "HISTORICAL"}
+          timestamp={moistureQuery.data?.recorded_at}
+          maxAgeHours={24}
+          label="Soil wetness check"
+        />
+
+        {!activeField ? (
+          <div className="gp-card p-6 text-sm text-[#606860]">
+            Add a field under My Fields first to see watering needs.
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Soil Moisture Card */}
+              <div className="gp-card p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-base">Current Soil Wetness</h2>
+                  {moistureQuery.data && (
+                    <InfoBadge
+                      informationType={moistureQuery.data.information_type}
+                      confidence={moistureQuery.data.confidence}
+                      timestamp={moistureQuery.data.recorded_at}
+                    />
+                  )}
+                </div>
+                {moistureQuery.data && (
+                  <>
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-3xl font-extrabold text-sky-700 dark:text-sky-300">
+                        {moistureQuery.data.moisture_percentage.toFixed(1)}%
+                      </span>
+                      <span className="text-sm font-semibold">{moistureQuery.data.status}</span>
+                    </div>
+                    <p className="text-sm text-[#394239] dark:text-[#D5E0D6]">
+                      {moistureQuery.data.farmer_message || moistureQuery.data.watering_advice}
+                    </p>
+                    <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
+                      {moistureQuery.data.information_type === "MEASURED"
+                        ? "From your field moisture probe"
+                        : moistureQuery.data.information_type === "USER_REPORTED"
+                          ? "From your latest field check"
+                          : "Estimated from weather forecast and soil type — not a physical sensor"}
+                    </p>
+                  </>
+                )}
+              </div>
+
+              {/* Irrigation Volume Summary */}
+              <div className="gp-card p-5 space-y-3">
+                <h2 className="font-bold text-base">Recommended Water Amount ({method})</h2>
+                {irrigationQuery.data && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
+                        <div className="text-xs text-[#606860]">Total Water Needed</div>
+                        <div className="text-xl font-extrabold text-emeraldgp dark:text-limegp">
+                          {irrigationQuery.data.field_area_acres > 0
+                            ? `${irrigationQuery.data.total_water_volume_litres.toLocaleString()} L`
+                            : "Needs field size"}
+                        </div>
+                        <div className="text-xs text-[#606860]">
+                          {irrigationQuery.data.field_area_acres > 0
+                            ? `${irrigationQuery.data.total_water_volume_m3} m³`
+                            : "Update field acres first"}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
+                        <div className="text-xs text-[#606860]">Water Depth &amp; Daily Use</div>
+                        <div className="text-xl font-extrabold">{irrigationQuery.data.recommended_depth_mm} mm</div>
+                        <div className="text-xs text-[#606860]">
+                          Daily crop use: {irrigationQuery.data.daily_crop_water_demand_mm} mm/day
+                        </div>
+                      </div>
+                    </div>
+                    {irrigationQuery.data.paddy_water_practice && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        <strong>Paddy target:</strong> {irrigationQuery.data.paddy_water_practice.target_standing_water}
+                      </div>
+                    )}
+                    <div className="text-xs text-[#606860]">
+                      <strong>Stage:</strong> {irrigationQuery.data.growth_stage.replace("_", " ")} ·{" "}
+                      {irrigationQuery.data.next_check_in || irrigationQuery.data.recommended_timing}
+                    </div>
+                    {irrigationQuery.data.field_verification_steps && irrigationQuery.data.field_verification_steps.length > 0 && (
+                      <ul className="list-disc pl-4 text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
+                        {irrigationQuery.data.field_verification_steps.map((s, idx) => (
+                          <li key={idx}>{s}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {irrigationQuery.data?.recommendation && (
+              <RecommendationCard
+                title="Watering Action Plan"
+                fieldLabel={`${activeField.name} (${activeField.crop_type} · ${activeField.area_acres.toFixed(1)} ac)`}
+                rec={irrigationQuery.data.recommendation}
+              />
+            )}
+
+            {/* Farmer Field Check Input */}
+            <div className="gp-card p-5 space-y-4">
+              <div>
+                <h2 className="font-bold text-base">Report What You See on the Field</h2>
+                <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
+                  If your topsoil looks dry or rain just fell on your plot, record it here so watering advice updates immediately.
+                </p>
+              </div>
+              {obsMsg && (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900">
+                  {obsMsg}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  obsMutation.mutate();
+                }}
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"
+              >
+                <select
+                  value={obsType}
+                  onChange={(e) => setObsType(e.target.value)}
+                  className="rounded-xl border border-surfaceborder px-3 py-2.5 text-sm dark:border-[#2B3D2B] dark:bg-[#101510]"
+                >
+                  <option value="soil_moisture">Manual Soil Feel (%)</option>
+                  <option value="soil_sensor">Field Sensor Reading (%)</option>
+                  <option value="weather">Local Weather / Rain Note</option>
+                  <option value="crop_stage">Crop Growth Stage Correction</option>
+                  <option value="yield_record">Prior Harvest Yield (t/ha)</option>
+                  <option value="market_price">Local Mandi Offer (INR/q)</option>
+                </select>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  placeholder="Numeric value (e.g. 32)"
+                  value={obsValue}
+                  onChange={(e) => setObsValue(e.target.value)}
+                  className="rounded-xl border border-surfaceborder px-3 py-2.5 text-sm dark:border-[#2B3D2B] dark:bg-[#101510]"
+                />
+                <input
+                  type="text"
+                  placeholder="Observation note (e.g. Topsoil cracked dry)"
+                  value={obsNote}
+                  onChange={(e) => setObsNote(e.target.value)}
+                  className="rounded-xl border border-surfaceborder px-3 py-2.5 text-sm dark:border-[#2B3D2B] dark:bg-[#101510]"
+                />
+                <button
+                  type="submit"
+                  disabled={obsMutation.isPending}
+                  className="rounded-xl bg-emeraldgp px-4 py-2.5 text-sm font-bold text-white min-h-[44px]"
+                >
+                  {obsMutation.isPending ? "Saving..." : "Log Observation"}
+                </button>
+              </form>
+
+              {(obsQuery.data || []).length > 0 && (
+                <div className="pt-2 border-t border-surfaceborder dark:border-[#2B3D2B]">
+                  <h3 className="text-xs font-bold mb-2">Recent Field Observations</h3>
+                  <ul className="space-y-1.5 text-xs">
+                    {obsQuery.data!.slice(0, 5).map((o) => (
+                      <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surfacebg px-3 py-2 dark:bg-[#101510]">
+                        <span>
+                          <strong>{o.observation_type}</strong>: {o.observed_value ?? ""} {o.unit || ""} {o.observed_text ? `— ${o.observed_text}` : ""}
+                        </span>
+                        <span className="text-[#606860]">{o.information_type} · {o.recorded_at.slice(0, 10)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </Layout>
+  );
+};
