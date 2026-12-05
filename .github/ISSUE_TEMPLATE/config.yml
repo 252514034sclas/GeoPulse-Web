@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup & Developer Support Guide
+    url: https://github.com/252514034sclas/GeoPulse-Web/blob/main/SUPPORT.md
+    about: Check troubleshooting tips before opening a setup issue.
+  - name: Security Policy
+    url: https://github.com/252514034sclas/GeoPulse-Web/blob/main/SECURITY.md
+    about: Do not report security vulnerabilities or exposed tokens in public issues.

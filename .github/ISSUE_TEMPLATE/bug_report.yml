@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report a UI bug, broken workflow, map/chart issue, or mobile layout overflow in GeoPulse-Web
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Farm Advice (/advisory)
+        - Field Mapping & Land Validation (/fields)
+        - Dashboard & Navigation (/dashboard)
+        - Irrigation & Soil (/irrigation)
+        - Weather & Spray Window (/weather)
+        - Nutrition & Market (/nutrition-market)
+        - Satellite & Yield (/satellite)
+        - Auth / Settings / Notifications
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened & expected behavior?
+    validations:
+      required: true
+  - type: input
+    id: viewport
+    attributes:
+      label: Browser & Viewport Width
+      placeholder: "e.g., Chrome Android 390x844 or Desktop 1280x800"
+  - type: checkboxes
+    id: safety_check
+    attributes:
+      label: Safety Check
+      options:
+        - label: I confirm no real `.env` files, passwords, or JWTs are pasted above.
+          required: true

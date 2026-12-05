@@ -1,0 +1,40 @@
+name: GeoPulse-Web Quality Check
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'fix/**'
+      - 'docs/**'
+      - 'chore/**'
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  web-ci:
+    name: Typecheck, Vitest & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies from Lockfile
+        run: npm ci
+
+      - name: TypeScript Type Check
+        run: npm run typecheck
+
+      - name: Run Automated Vitest Suite
+        run: npm test
+
+      - name: Build Production Bundle
+        run: npm run build

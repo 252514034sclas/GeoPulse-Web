@@ -1,0 +1,17 @@
+name: Feature Request
+description: Propose a farmer-focused UX improvement, localization update, or accessibility enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Farmer Problem & Proposed Improvement
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Offline Test Plan
+    validations:
+      required: true
