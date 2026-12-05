@@ -47,7 +47,12 @@ const FERTILIZER: FertilizerResponse = {
   mop_per_acre_kg: 1.1,
   schedule: [],
   safety_tips: [],
-  recommendation: null,
+  soil_texture: "Loam",
+  elemental_nutrients_kg: {
+    nitrogen_n: 8.6,
+    phosphorus_p2o5: 3.7,
+    potassium_k2o: 2.4,
+  },
 };
 
 const MARKET: MarketGuidanceResponse = {
@@ -102,9 +107,9 @@ function renderNutritionPage(
       .mockRejectedValueOnce(new Error("network unavailable"))
       .mockResolvedValueOnce({ data: FERTILIZER } as never);
   } else {
-    postSpy.mockResolvedValue({
-      data: { ...FERTILIZER, area_acres: field.area_acres },
-    } as never);
+    postSpy.mockImplementation(async () => ({
+      data: { ...FERTILIZER, area_acres: Number(field.area_acres || 0) },
+    }) as never);
   }
 
   render(
@@ -155,8 +160,12 @@ describe("NutritionMarketPage soil and recovery flows", () => {
     });
   });
 
-  it("withholds bulk fertilizer quantities when field area is zero", async () => {
-    const fieldWithoutArea = { ...FIELD, area_acres: 0 };
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["zero", 0],
+  ] as const)("withholds bulk fertilizer quantities when field area is %s", async (_label, area) => {
+    const fieldWithoutArea = { ...FIELD, area_acres: area as unknown as number };
     const { postSpy } = renderNutritionPage(fieldWithoutArea);
 
     expect(
@@ -165,6 +174,8 @@ describe("NutritionMarketPage soil and recovery flows", () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByText("12 kg")).not.toBeInTheDocument();
+    expect(screen.queryByText("8 kg")).not.toBeInTheDocument();
+    expect(screen.queryByText("4 kg")).not.toBeInTheDocument();
     expect(screen.queryByText("3.4 kg/acre")).not.toBeInTheDocument();
     expect(postSpy).toHaveBeenCalledWith(
       "/api/v1/fertilizer/calculate",
@@ -179,8 +190,10 @@ describe("NutritionMarketPage soil and recovery flows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
 
     expect(await screen.findByText("12 kg")).toBeInTheDocument();
+    expect(screen.getAllByText("12 kg")).toHaveLength(1);
     await waitFor(() => {
       expect(screen.queryByText("network unavailable")).not.toBeInTheDocument();
+      expect(screen.getAllByText("Fertilizer Needed for This Field")).toHaveLength(1);
       expect(postSpy).toHaveBeenCalledTimes(2);
     });
   });

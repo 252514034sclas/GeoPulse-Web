@@ -26,6 +26,11 @@ interface LayoutProps {
   unreadAlertsCount?: number;
 }
 
+const fieldAreaLabel = (field: FieldParcel) => {
+  const area = Number(field.area_acres);
+  return Number.isFinite(area) && area > 0 ? `${area.toFixed(1)} ac` : "area not set";
+};
+
 export const CropAdviceSubNav: React.FC = () => {
   const { t } = useAuth();
   const location = useLocation();
@@ -234,7 +239,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-pine dark:text-white truncate">
                   {activeField
-                    ? `${activeField.name} · ${activeField.crop_type} (${activeField.area_acres.toFixed(1)} ac)`
+                    ? `${activeField.name} · ${activeField.crop_type} (${fieldAreaLabel(activeField)})`
                     : t("Add your first field to start", "தொடங்க உங்கள் முதல் வயலை சேர்க்கவும்")}
                 </div>
               </div>
@@ -286,7 +291,7 @@ export const Layout: React.FC<LayoutProps> = ({
               >
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.name} ({f.crop_type} · {f.area_acres.toFixed(1)} ac)
+                    {f.name} ({f.crop_type} · {fieldAreaLabel(f)})
                   </option>
                 ))}
               </select>
