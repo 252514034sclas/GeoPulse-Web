@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Bell,
+  ChevronDown,
   CloudSun,
   Home,
   Languages,
@@ -35,7 +36,11 @@ export const CropAdviceSubNav: React.FC = () => {
     { path: "/satellite", label: t("Crop Health & Harvest", "பயிர் நலம் & மகசூல்") },
   ];
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Crop advice sections">
+    <div
+      className="inline-flex flex-wrap gap-1.5 rounded-2xl gp-glass-panel p-1.5"
+      role="tablist"
+      aria-label="Crop advice sections"
+    >
       {tabs.map((tab) => {
         const active = location.pathname === tab.path;
         return (
@@ -44,10 +49,10 @@ export const CropAdviceSubNav: React.FC = () => {
             to={tab.path}
             role="tab"
             aria-selected={active}
-            className={`inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold min-h-[40px] transition ${
+            className={`inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold min-h-[40px] transition-all duration-200 ${
               active
-                ? "bg-emeraldgp text-white shadow-sm"
-                : "border border-surfaceborder bg-white text-pine hover:bg-mist dark:border-[#2B3D2B] dark:bg-[#182218] dark:text-white"
+                ? "gp-btn-primary shadow-gp-glow"
+                : "text-pine hover:bg-mist/70 dark:text-[#D5E0D6] dark:hover:bg-[#223022]"
             }`}
           >
             {tab.label}
@@ -96,9 +101,9 @@ export const Layout: React.FC<LayoutProps> = ({
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surfacebg dark:bg-pine text-pine dark:text-white">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-pine text-white border-r border-[#2B3D2B]">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-[#223022]">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emeraldgp text-white font-bold shadow">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-gradient-to-b from-[#0C180F] via-[#112416] to-[#09120B] text-white border-r border-[#263C29] shadow-[inset_-1px_0_0_rgba(255,255,255,0.04)]">
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emeraldgp to-limegp text-white font-bold shadow-gp-glow ring-1 ring-white/25">
             <Leaf className="h-5 w-5" />
           </div>
           <div>
@@ -114,18 +119,18 @@ export const Layout: React.FC<LayoutProps> = ({
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-medium transition ${
+                className={`group relative flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-medium transition-all duration-200 ${
                   item.active
-                    ? "bg-emeraldgp text-white shadow-sm font-bold"
-                    : "text-[#D5E0D6] hover:bg-[#182218] hover:text-white"
+                    ? "bg-gradient-to-r from-emeraldgp to-[#388E3C] text-white shadow-gp-glow font-bold ring-1 ring-white/20"
+                    : "text-[#D5E0D6] hover:bg-white/10 hover:text-white hover:translate-x-0.5"
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className={`h-4 w-4 shrink-0 transition-transform duration-200 ${item.active ? "scale-105" : "group-hover:scale-105"}`} />
                   <span>{item.label}</span>
                 </span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-pine">
+                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-pine tabular-nums gp-badge-attention">
                     {item.badge}
                   </span>
                 ) : null}
@@ -134,13 +139,13 @@ export const Layout: React.FC<LayoutProps> = ({
           })}
         </nav>
 
-        <div className="border-t border-[#223022] p-4 space-y-2 text-xs text-[#9EAFA0]">
+        <div className="border-t border-white/10 p-4 space-y-2 text-xs text-[#9EAFA0] bg-black/20">
           <div className="truncate font-semibold text-white">{user?.full_name || "Farmer"}</div>
           <div className="truncate">{user?.farm_name || "My Farm"}</div>
           <button
             type="button"
             onClick={() => void logout()}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#2B3D2B] px-3 py-2.5 text-xs font-semibold text-rose-300 hover:bg-[#182218]"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/15 hover:border-rose-400/40 transition-all duration-150 active:scale-[0.985]"
           >
             <LogOut className="h-3.5 w-3.5" />
             {t("Sign Out", "வெளியேறு")}
@@ -152,11 +157,11 @@ export const Layout: React.FC<LayoutProps> = ({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative flex w-72 max-w-full flex-col bg-pine text-white p-4">
-            <div className="flex items-center justify-between pb-4 border-b border-[#223022]">
+          <div className="gp-drawer-enter relative flex w-72 max-w-full flex-col bg-gradient-to-b from-[#0C180F] via-[#112416] to-[#09120B] text-white p-4 border-r border-white/10 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <span className="font-bold text-lg flex items-center gap-2">
                 <Leaf className="h-5 w-5 text-limegp" /> GeoPulse
               </span>
@@ -164,7 +169,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg hover:bg-[#182218]"
+                className="p-2 rounded-lg hover:bg-white/10 transition"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -177,8 +182,10 @@ export const Layout: React.FC<LayoutProps> = ({
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-sm ${
-                      item.active ? "bg-emeraldgp text-white font-semibold" : "text-[#D5E0D6]"
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-3 text-sm transition-all duration-150 ${
+                      item.active
+                        ? "bg-gradient-to-r from-emeraldgp to-[#388E3C] text-white font-semibold shadow-gp-glow"
+                        : "text-[#D5E0D6] hover:bg-white/10"
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -186,7 +193,7 @@ export const Layout: React.FC<LayoutProps> = ({
                       {item.label}
                     </span>
                     {item.badge && item.badge > 0 ? (
-                      <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-pine">
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-pine gp-badge-attention">
                         {item.badge}
                       </span>
                     ) : null}
@@ -197,7 +204,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={() => void logout()}
-              className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-[#2B3D2B] py-2.5 text-xs text-rose-300"
+              className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs text-rose-300 hover:bg-rose-500/15 transition"
             >
               <LogOut className="h-4 w-4" /> {t("Sign Out", "வெளியேறு")}
             </button>
@@ -208,7 +215,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
         {!isOnline && (
-          <div className="bg-amber-600 px-4 py-2 text-center text-xs font-semibold text-white flex items-center justify-center gap-2">
+          <div className="bg-gradient-to-r from-amber-600 to-orange-600 px-4 py-2 text-center text-xs font-semibold text-white flex items-center justify-center gap-2 shadow-sm">
             <WifiOff className="h-4 w-4" />
             {t(
               "No internet connection. Saved farm details stay visible until your connection returns.",
@@ -217,19 +224,19 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         )}
 
-        <header className="sticky top-0 z-30 border-b border-surfaceborder bg-white/95 backdrop-blur px-3 sm:px-6 py-2.5 sm:py-3 dark:border-[#2B3D2B] dark:bg-[#182218]/95">
+        <header className="sticky top-0 z-30 gp-glass-panel border-x-0 border-t-0 px-3 sm:px-6 py-2.5 sm:py-3">
           <div className="flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
               <button
                 type="button"
                 aria-label="Open menu"
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden shrink-0 rounded-xl border border-surfaceborder p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center dark:border-[#2B3D2B]"
+                className="lg:hidden shrink-0 gp-btn-secondary p-2.5 min-h-[44px] min-w-[44px]"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] sm:text-xs text-[#606860] dark:text-[#9EAFA0] truncate">
+                <div className="text-[11px] sm:text-xs text-[#556356] dark:text-[#9EAFA0] truncate">
                   {user?.farm_name || t("My Farm", "என் பண்ணை")}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-pine dark:text-white truncate">
@@ -242,24 +249,30 @@ export const Layout: React.FC<LayoutProps> = ({
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {fields.length > 0 && (
-                <select
-                  aria-label="Active field"
-                  value={activeField?.id ?? ""}
-                  onChange={(e) => setSelectedFieldId(Number(e.target.value))}
-                  className="hidden sm:block max-w-[220px] truncate rounded-xl border border-surfaceborder bg-surfacebg px-3 py-2 text-xs font-semibold text-pine min-h-[42px] dark:border-[#2B3D2B] dark:bg-[#101510] dark:text-white"
-                >
-                  {fields.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.crop_type})
-                    </option>
-                  ))}
-                </select>
+                <div className="relative hidden sm:block max-w-[230px]">
+                  <select
+                    aria-label="Active field"
+                    value={activeField?.id ?? ""}
+                    onChange={(e) => setSelectedFieldId(Number(e.target.value))}
+                    className="w-full appearance-none truncate whitespace-nowrap rounded-xl border border-surfaceborder bg-white/80 pl-3 pr-8 py-2 text-xs font-semibold text-pine h-[42px] dark:border-[#2B3D2B] dark:bg-[#101510]/90 dark:text-white"
+                  >
+                    {fields.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.crop_type})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#556356] dark:text-[#9EAFA0]"
+                  />
+                </div>
               )}
 
               <button
                 type="button"
                 onClick={() => setLanguage(language === "en" ? "ta" : "en")}
-                className="inline-flex items-center gap-1 rounded-xl border border-surfaceborder px-2.5 sm:px-3 py-2 text-xs font-semibold min-h-[42px] hover:bg-mist dark:border-[#2B3D2B] dark:hover:bg-[#223022]"
+                className="gp-btn-secondary px-2.5 sm:px-3 py-2 text-xs min-h-[42px]"
                 title="Switch English / Tamil"
               >
                 <Languages className="h-3.5 w-3.5 text-emeraldgp dark:text-limegp" />
@@ -270,7 +283,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 type="button"
                 aria-label="Toggle dark theme"
                 onClick={toggleDarkMode}
-                className="rounded-xl border border-surfaceborder p-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center hover:bg-mist dark:border-[#2B3D2B] dark:hover:bg-[#223022]"
+                className="gp-btn-secondary p-2.5 min-h-[42px] min-w-[42px]"
               >
                 {darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -282,7 +295,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 aria-label="Active field mobile"
                 value={activeField?.id ?? ""}
                 onChange={(e) => setSelectedFieldId(Number(e.target.value))}
-                className="w-full truncate rounded-xl border border-surfaceborder bg-surfacebg px-3 py-2 text-xs font-semibold text-pine min-h-[42px] dark:border-[#2B3D2B] dark:bg-[#101510] dark:text-white"
+                className="w-full truncate rounded-xl border border-surfaceborder bg-white/85 px-3 py-2 text-xs font-semibold text-pine min-h-[42px] dark:border-[#2B3D2B] dark:bg-[#101510]/90 dark:text-white"
               >
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -295,13 +308,15 @@ export const Layout: React.FC<LayoutProps> = ({
         </header>
 
         <main className="flex-1 px-3 py-4 sm:p-6 pb-28 lg:pb-10 max-w-7xl w-full mx-auto min-w-0">
-          {children}
+          <div key={location.pathname} className="gp-page-enter">
+            {children}
+          </div>
         </main>
 
         {/* Mobile Bottom Navigation */}
         <nav
           aria-label="Mobile quick navigation"
-          className="fixed bottom-0 inset-x-0 z-30 flex lg:hidden border-t border-surfaceborder bg-white/95 backdrop-blur pb-safe dark:border-[#2B3D2B] dark:bg-[#182218]/95"
+          className="fixed bottom-0 inset-x-0 z-30 flex lg:hidden gp-glass-panel border-x-0 border-b-0 pb-safe"
         >
           {[
             { path: "/dashboard", label: t("Home", "முகப்பு"), icon: Home, active: location.pathname === "/dashboard", badge: 0 },
@@ -315,14 +330,17 @@ export const Layout: React.FC<LayoutProps> = ({
               <Link
                 key={item.path}
                 to={item.path}
-                className={`relative flex-1 flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-medium ${
+                className={`relative flex-1 flex flex-col items-center justify-center py-2 min-h-[58px] text-[11px] font-medium transition-colors duration-150 ${
                   item.active ? "text-emeraldgp dark:text-limegp font-bold" : "text-[#606860] dark:text-[#9EAFA0]"
                 }`}
               >
+                {item.active && (
+                  <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-emeraldgp to-limegp" />
+                )}
                 <span className="relative">
                   <Icon className="h-5 w-5 mb-0.5" />
                   {item.badge > 0 && (
-                    <span className="absolute -top-1 -right-2 rounded-full bg-amber-500 px-1.5 text-[9px] font-bold text-pine">
+                    <span className="absolute -top-1 -right-2 rounded-full bg-amber-400 px-1.5 text-[9px] font-bold text-pine tabular-nums gp-badge-attention">
                       {item.badge > 9 ? "9+" : item.badge}
                     </span>
                   )}

@@ -350,6 +350,11 @@ export interface FertilizerResponse {
   assumptions?: string[] | null;
   minimum_info_needed?: string[] | null;
   recommendation?: StructuredRecommendation | null;
+  soil_assumptions?: {
+    assumed_ph_range?: string;
+    assumed_organic_carbon?: string;
+    ml_status?: string;
+  } | null;
 }
 
 export interface MandiPriceRow {
@@ -380,6 +385,21 @@ export interface MarketGuidanceResponse {
   farmer_message: string;
   minimum_info_needed: string[];
   records: MandiPriceRow[];
+  latest_verified_observation?: string | null;
+  observation_date?: string | null;
+  age_days?: number | null;
+  is_stale_archive?: boolean;
+  stale_warning?: string | null;
+  forecast_included?: boolean;
+  ml_prediction?: {
+    ml_used?: boolean;
+    fallback_used?: boolean;
+    predicted_modal_price_7d_inr_qtl?: number;
+    forecast_low_7d?: number;
+    forecast_high_7d?: number;
+    predicted_direction_7d?: string;
+    disclaimer?: string;
+  } | null;
 }
 
 export interface FarmExpense {
@@ -525,9 +545,45 @@ export interface UnifiedIntelligenceResponse {
     recommended_hours?: string[];
     cautions?: string[];
   };
+  disease_risk_detail?: {
+    risk_level: string;
+    risk_score: number;
+    primary_threat: string;
+    confirmed_diagnosis?: string | null;
+    diagnosis_confirmed?: boolean;
+    possible_symptoms?: string[];
+    growth_stage: string;
+    information_type: string;
+    confidence_level: string;
+    source: string;
+    prediction_horizon?: string;
+    limitations?: string;
+    farmer_message: string;
+    vectors?: Array<{ name: string; driver: string; action: string }>;
+    recommended_scouting_and_ipm?: string[];
+  };
   recent_observations_count?: number;
   official_knowledge_source?: string;
   government_helpline?: string;
+  ml_intelligence?: {
+    crop_suitability?: {
+      ml_used?: boolean;
+      top_recommendation?: string;
+      confidence?: number;
+      ranked_crops?: Array<{ crop: string; suitability_score: number }>;
+      note?: string;
+    };
+    weather_risks?: {
+      ml_used?: boolean;
+      predictions?: Record<string, { probability: number; flagged: boolean }>;
+    };
+    soil_moisture_horizon?: {
+      ml_used?: boolean;
+      predicted_t1d_awc_pct?: number;
+      predicted_t3d_awc_pct?: number;
+    } | null;
+    scientific_constraints_enforced?: string[];
+  } | null;
   ai_advisory?: {
     question: string;
     answer: string;

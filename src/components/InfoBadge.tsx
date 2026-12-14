@@ -37,13 +37,25 @@ const BADGE_CONFIG: Record<string, { label: string; cls: string }> = {
     label: "From your field note",
     cls: "bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950 dark:text-indigo-200 dark:border-indigo-700",
   },
+  RULE_BASED_SCREENING: {
+    label: "Weather & stage screening",
+    cls: "bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-950 dark:text-purple-200 dark:border-purple-700",
+  },
+  CANOPY_SCREENING_FALLBACK: {
+    label: "Canopy screening estimate",
+    cls: "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700",
+  },
+  HISTORICAL_ARCHIVE: {
+    label: "Verified historical archive",
+    cls: "bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700",
+  },
   UNKNOWN: {
     label: "Not available yet",
     cls: "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-700",
   },
   UNAVAILABLE: {
-    label: "Not available right now",
-    cls: "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-700",
+    label: "Seasonal / regional baseline",
+    cls: "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700",
   },
 };
 
@@ -89,11 +101,11 @@ export const InfoBadge: React.FC<InfoBadgeProps> = ({
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold ${entry.cls}`}>
+      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] ${entry.cls}`}>
         {entry.label}
       </span>
       {confidence && (
-        <span className="inline-flex items-center rounded-full border border-surfaceborder bg-surfacebg px-2.5 py-0.5 font-medium text-[#606860] dark:border-[#2B3D2B] dark:bg-[#223022] dark:text-[#9EAFA0]">
+        <span className="inline-flex items-center rounded-full border border-surfaceborder bg-white/75 px-2.5 py-0.5 font-medium text-[#556356] backdrop-blur-sm dark:border-[#2B3D2B] dark:bg-[#1E2E20]/80 dark:text-[#9EAFA0]">
           {formatConfidenceLabel(confidence, typeKey)}
         </span>
       )}
@@ -118,6 +130,7 @@ interface StaleNoticeProps {
   timestamp?: string | null;
   maxAgeHours?: number;
   label?: string;
+  actionHint?: string;
 }
 
 export const StaleNotice: React.FC<StaleNoticeProps> = ({
@@ -125,6 +138,7 @@ export const StaleNotice: React.FC<StaleNoticeProps> = ({
   timestamp,
   maxAgeHours = 24,
   label = "Older update",
+  actionHint = "Check your field directly before spraying or watering.",
 }) => {
   const ageHours = hoursSinceTimestamp(timestamp);
   const isStaleByAge = ageHours !== null && ageHours > maxAgeHours;
@@ -142,7 +156,7 @@ export const StaleNotice: React.FC<StaleNoticeProps> = ({
       role="status"
       className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
     >
-      <strong>Older information:</strong> {label} ({ageText}). Check your field directly before spraying or watering.
+      <strong>Older information:</strong> {label} ({ageText}). {actionHint}
     </div>
   );
 };
@@ -163,13 +177,13 @@ export const QueryErrorCard: React.FC<QueryErrorCardProps> = ({
       ? error.message
       : "Could not load the latest update right now. Check your network and try again.";
   return (
-    <div role="alert" className="gp-card p-5 space-y-2.5 border-l-4 border-l-rose-500">
+    <div role="alert" className="gp-card gp-modal-enter p-5 space-y-2.5 border-l-4 border-l-rose-500">
       <div className="font-bold text-sm text-rose-700 dark:text-rose-300">{title}</div>
       <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="rounded-xl bg-emeraldgp px-4 py-2 text-xs font-bold text-white min-h-[40px]"
+        className="gp-btn-primary px-4 py-2 text-xs min-h-[40px]"
       >
         Try Again
       </button>

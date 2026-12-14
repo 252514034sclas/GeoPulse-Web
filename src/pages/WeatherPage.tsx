@@ -15,6 +15,11 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { Layout } from "../components/Layout";
 import { InfoBadge, QueryErrorCard, StaleNotice } from "../components/InfoBadge";
+import {
+  AnimatedNumber,
+  ContextualWeatherIcon,
+  usePrefersReducedMotion,
+} from "../components/MotionPrimitives";
 import type {
   FieldParcel,
   SowingResponse,
@@ -24,6 +29,7 @@ import type {
 
 export const WeatherPage: React.FC = () => {
   const { selectedFieldId, t } = useAuth();
+  const reducedMotion = usePrefersReducedMotion();
 
   const fieldsQuery = useQuery({
     queryKey: ["fields"],
@@ -67,8 +73,8 @@ export const WeatherPage: React.FC = () => {
   }));
   const daily = (w?.daily_forecast || []).slice(0, 7).map((d) => ({
     date: d.date.slice(5),
-    rain: d.precipitation_sum_mm ?? 0,
-    tmax: d.temp_max_c ?? null,
+    rain: d.precipitation_sum_mm ?? (d as unknown as { precipitation_mm?: number }).precipitation_mm ?? 0,
+    tmax: d.temp_max_c ?? (d as unknown as { temp_max?: number }).temp_max ?? null,
   }));
 
   return (
@@ -102,11 +108,21 @@ export const WeatherPage: React.FC = () => {
         )}
 
         {w && (
-          <div className="gp-card p-5 space-y-4">
+          <div className="gp-card gp-stagger p-5 space-y-4" style={{ "--gp-idx": 0 } as React.CSSProperties}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold">{w.location}</h2>
-                <p className="text-xs text-[#606860]">{w.data_source}</p>
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-2xl gp-gloss-inset flex items-center justify-center shrink-0">
+                  <ContextualWeatherIcon
+                    rainMm={w.rain_next_24h_mm ?? w.precipitation_mm}
+                    windKmh={w.wind_speed_kmh}
+                    tempC={w.temperature_c}
+                    className="h-6 w-6"
+                  />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold">{w.location}</h2>
+                  <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">{w.data_source}</p>
+                </div>
               </div>
               <InfoBadge
                 informationType={w.information_type || "PROVIDER_FORECAST"}
@@ -116,23 +132,29 @@ export const WeatherPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="text-xs text-[#606860]">Temperature</div>
-                <div className="text-2xl font-extrabold">{w.temperature_c.toFixed(1)}°C</div>
-              </div>
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="text-xs text-[#606860]">Humidity</div>
-                <div className="text-2xl font-extrabold">{w.humidity_percent.toFixed(0)}%</div>
-              </div>
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="text-xs text-[#606860]">Wind / Gusts</div>
-                <div className="text-2xl font-extrabold">
-                  {w.wind_speed_kmh.toFixed(1)} km/h
+              <div className="gp-gloss-inset p-3.5">
+                <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Temperature</div>
+                <div className="text-2xl font-extrabold tabular-nums">
+                  <AnimatedNumber value={w.temperature_c} decimals={1} suffix="°C" />
                 </div>
               </div>
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="text-xs text-[#606860]">24h Rainfall</div>
-                <div className="text-2xl font-extrabold">{(w.rain_next_24h_mm ?? w.precipitation_mm).toFixed(1)} mm</div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Humidity</div>
+                <div className="text-2xl font-extrabold tabular-nums">
+                  <AnimatedNumber value={w.humidity_percent} suffix="%" />
+                </div>
+              </div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Wind / Gusts</div>
+                <div className="text-2xl font-extrabold tabular-nums">
+                  <AnimatedNumber value={w.wind_speed_kmh} decimals={1} suffix=" km/h" />
+                </div>
+              </div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">24h Rainfall</div>
+                <div className="text-2xl font-extrabold tabular-nums">
+                  <AnimatedNumber value={w.rain_next_24h_mm ?? w.precipitation_mm} decimals={1} suffix=" mm" />
+                </div>
               </div>
             </div>
 
@@ -143,19 +165,24 @@ export const WeatherPage: React.FC = () => {
         )}
 
         {sprayQuery.data && (
-          <div className="gp-card p-5 space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-base">Best Time to Spray</h2>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${
+          <div
+            className={`gp-card gp-stagger p-5 space-y-2 border-l-4 ${
+              sprayQuery.data.is_safe_now ? "border-l-emeraldgp" : "border-l-amber-500"
+            }`}
+            style={{ "--gp-idx": 1 } as React.CSSProperties}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-bold text-base">Farm weather risk — Best Time to Spray</h2>
+              <span className={`rounded-full border px-3 py-1 text-xs font-bold ${
                 sprayQuery.data.is_safe_now
-                  ? "bg-emerald-100 text-emerald-900"
-                  : "bg-rose-100 text-rose-900"
+                  ? "bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800"
+                  : "bg-rose-100 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"
               }`}>
                 {sprayQuery.data.is_safe_now ? "SAFE TO SPRAY NOW" : "HOLD SPRAYING NOW"}
               </span>
             </div>
             <p className="text-sm">{sprayQuery.data.verdict}</p>
-            <div className="text-xs text-[#606860]">
+            <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">
               Recommended hours: {sprayQuery.data.recommended_hours.join(" · ")}
             </div>
           </div>
@@ -168,13 +195,38 @@ export const WeatherPage: React.FC = () => {
               <>
                 <div className="h-52 sm:h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={hourly} margin={{ left: -12, right: 8, top: 4, bottom: 0 }}>
+                    <LineChart data={hourly} margin={{ left: 0, right: 8, top: 6, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E7DF" />
                       <XAxis dataKey="time" interval="preserveStartEnd" tick={{ fontSize: 10 }} />
-                      <YAxis width={36} tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="temp" stroke="#2E7D32" name="Temp (°C)" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="wind" stroke="#F57C00" name="Wind (km/h)" strokeWidth={2} dot={false} />
+                      <YAxis width={42} tick={{ fontSize: 10 }} />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "12px",
+                          border: "1px solid rgba(46,125,50,0.28)",
+                          background: "rgba(255,255,255,0.92)",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="temp"
+                        stroke="#2E7D32"
+                        name="Temp (°C)"
+                        strokeWidth={2.5}
+                        dot={false}
+                        isAnimationActive={!reducedMotion}
+                        animationDuration={650}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="wind"
+                        stroke="#F57C00"
+                        name="Wind (km/h)"
+                        strokeWidth={2}
+                        dot={false}
+                        isAnimationActive={!reducedMotion}
+                        animationDuration={750}
+                      />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -199,12 +251,26 @@ export const WeatherPage: React.FC = () => {
               <>
                 <div className="h-52 sm:h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={daily} margin={{ left: -12, right: 8, top: 4, bottom: 0 }}>
+                    <BarChart data={daily} margin={{ left: 0, right: 8, top: 6, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E7DF" />
                       <XAxis dataKey="date" interval="preserveStartEnd" tick={{ fontSize: 10 }} />
-                      <YAxis width={36} tick={{ fontSize: 10 }} />
-                      <Tooltip />
-                      <Bar dataKey="rain" fill="#0288D1" name="Rain (mm)" radius={[6, 6, 0, 0]} />
+                      <YAxis width={44} tick={{ fontSize: 10 }} />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "12px",
+                          border: "1px solid rgba(2,136,209,0.28)",
+                          background: "rgba(255,255,255,0.92)",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar
+                        dataKey="rain"
+                        fill="#0288D1"
+                        name="Rain (mm)"
+                        radius={[8, 8, 0, 0]}
+                        isAnimationActive={!reducedMotion}
+                        animationDuration={650}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -217,7 +283,14 @@ export const WeatherPage: React.FC = () => {
                 </div>
               </>
             ) : (
-              <p className="text-xs text-[#606860]">7-day rain bars are unavailable right now.</p>
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-xs text-[#394239] space-y-1 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-[#D5E0D6]">
+                <div className="font-bold text-amber-900 dark:text-amber-200">
+                  Seasonal Historical Rainfall Reference Active
+                </div>
+                <p>
+                  {w?.farmer_message || "Live 7-day rain bars are offline; check local cloud buildup and soil drainage before irrigating or spraying."}
+                </p>
+              </div>
             )}
           </div>
         </div>

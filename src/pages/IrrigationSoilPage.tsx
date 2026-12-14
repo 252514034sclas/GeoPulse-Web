@@ -4,6 +4,7 @@ import { apiClient, extractApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { CropAdviceSubNav, Layout } from "../components/Layout";
 import { InfoBadge, QueryErrorCard, StaleNotice } from "../components/InfoBadge";
+import { AnimatedNumber } from "../components/MotionPrimitives";
 import { RecommendationCard } from "../components/RecommendationCard";
 import type {
   FarmerObservation,
@@ -131,9 +132,13 @@ export const IrrigationSoilPage: React.FC = () => {
           <>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Soil Moisture Card */}
-              <div className="gp-card p-5 space-y-3">
+              <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 0 } as React.CSSProperties}>
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-base">Current Soil Wetness</h2>
+                  <h2 className="font-bold text-base">
+                    {moistureQuery.data?.information_type === "MEASURED"
+                      ? "Measured Root-Zone Soil Moisture"
+                      : "Estimated root-zone moisture"}
+                  </h2>
                   {moistureQuery.data && (
                     <InfoBadge
                       informationType={moistureQuery.data.information_type}
@@ -145,48 +150,62 @@ export const IrrigationSoilPage: React.FC = () => {
                 {moistureQuery.data && (
                   <>
                     <div className="flex items-baseline gap-3">
-                      <span className="text-3xl font-extrabold text-sky-700 dark:text-sky-300">
-                        {moistureQuery.data.moisture_percentage.toFixed(1)}%
+                      <span className="text-3xl font-extrabold text-sky-700 dark:text-sky-300 tabular-nums">
+                        <AnimatedNumber value={moistureQuery.data.moisture_percentage} decimals={1} suffix="%" />
                       </span>
                       <span className="text-sm font-semibold">{moistureQuery.data.status}</span>
+                    </div>
+                    <div className="h-2.5 w-full rounded-full bg-surfacebg overflow-hidden dark:bg-[#101510]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emeraldgp transition-all duration-500"
+                        style={{ width: `${Math.min(100, Math.max(0, moistureQuery.data.moisture_percentage))}%` }}
+                      />
                     </div>
                     <p className="text-sm text-[#394239] dark:text-[#D5E0D6]">
                       {moistureQuery.data.farmer_message || moistureQuery.data.watering_advice}
                     </p>
                     <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                       {moistureQuery.data.information_type === "MEASURED"
-                        ? "From your field moisture probe"
+                        ? "From logged field moisture measurement"
                         : moistureQuery.data.information_type === "USER_REPORTED"
                           ? "From your latest field check"
-                          : "Estimated from weather forecast and soil type — not a physical sensor"}
+                          : "Estimated from satellite, weather forecast & soil properties (no IoT hardware needed)"}
                     </p>
                   </>
                 )}
               </div>
 
               {/* Irrigation Volume Summary */}
-              <div className="gp-card p-5 space-y-3">
+              <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 1 } as React.CSSProperties}>
                 <h2 className="font-bold text-base">Recommended Water Amount ({method})</h2>
                 {irrigationQuery.data && (
                   <>
                     <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                        <div className="text-xs text-[#606860]">Total Water Needed</div>
-                        <div className="text-xl font-extrabold text-emeraldgp dark:text-limegp">
-                          {irrigationQuery.data.field_area_acres > 0
-                            ? `${irrigationQuery.data.total_water_volume_litres.toLocaleString()} L`
-                            : "Needs field size"}
+                      <div className="gp-gloss-inset p-3.5">
+                        <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Total Water Needed</div>
+                        <div className="text-xl font-extrabold text-emeraldgp dark:text-limegp tabular-nums">
+                          {irrigationQuery.data.field_area_acres > 0 ? (
+                            <AnimatedNumber
+                              value={irrigationQuery.data.total_water_volume_litres}
+                              useGrouping
+                              suffix=" L"
+                            />
+                          ) : (
+                            "Needs field size"
+                          )}
                         </div>
-                        <div className="text-xs text-[#606860]">
+                        <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                           {irrigationQuery.data.field_area_acres > 0
                             ? `${irrigationQuery.data.total_water_volume_m3} m³`
                             : "Update field acres first"}
                         </div>
                       </div>
-                      <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                        <div className="text-xs text-[#606860]">Water Depth &amp; Daily Use</div>
-                        <div className="text-xl font-extrabold">{irrigationQuery.data.recommended_depth_mm} mm</div>
-                        <div className="text-xs text-[#606860]">
+                      <div className="gp-gloss-inset p-3.5">
+                        <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Water Depth &amp; Daily Use</div>
+                        <div className="text-xl font-extrabold tabular-nums">
+                          <AnimatedNumber value={irrigationQuery.data.recommended_depth_mm} suffix=" mm" />
+                        </div>
+                        <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                           Daily crop use: {irrigationQuery.data.daily_crop_water_demand_mm} mm/day
                         </div>
                       </div>
@@ -271,7 +290,7 @@ export const IrrigationSoilPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={obsMutation.isPending}
-                  className="rounded-xl bg-emeraldgp px-4 py-2.5 text-sm font-bold text-white min-h-[44px]"
+                  className="gp-btn-primary px-4 py-2.5 text-sm min-h-[44px]"
                 >
                   {obsMutation.isPending ? "Saving..." : "Log Observation"}
                 </button>

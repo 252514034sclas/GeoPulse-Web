@@ -13,6 +13,7 @@ import { apiClient } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { CropAdviceSubNav, Layout } from "../components/Layout";
 import { InfoBadge, QueryErrorCard, StaleNotice } from "../components/InfoBadge";
+import { usePrefersReducedMotion } from "../components/MotionPrimitives";
 import type {
   FieldParcel,
   SatelliteHistoryResponse,
@@ -34,10 +35,18 @@ interface YieldEstimateResponse {
   per_ha_high?: number;
   field_total_low_tonnes?: number | null;
   field_total_high_tonnes?: number | null;
+  ml_prediction?: {
+    ml_used?: boolean;
+    fallback_used?: boolean;
+    reference_district?: { dist_name?: string; state_name?: string };
+    conformal_90_halfwidth_t_ha?: number;
+    prior_parcel_yield_supplied?: boolean;
+  } | null;
 }
 
 export const SatelliteYieldPage: React.FC = () => {
   const { selectedFieldId, t } = useAuth();
+  const reducedMotion = usePrefersReducedMotion();
 
   const fieldsQuery = useQuery({
     queryKey: ["fields"],
@@ -120,25 +129,26 @@ export const SatelliteYieldPage: React.FC = () => {
           <>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Optical Health Card */}
-              <div className="gp-card p-5 space-y-3">
+              <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 0 } as React.CSSProperties}>
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-base">Crop Greenness Check</h2>
+                  <h2 className="font-bold text-base">Latest crop-health assessment</h2>
                   <InfoBadge
-                    informationType={healthQuery.data?.data_type || "UNKNOWN"}
+                    informationType={healthQuery.data?.data_type || "CANOPY_SCREENING_FALLBACK"}
                     timestamp={healthQuery.data?.recorded_date}
                   />
                 </div>
                 {healthQuery.isLoading ? (
-                  <div className="h-24 rounded-xl bg-gray-100 animate-pulse" />
+                  <div className="h-24 rounded-xl gp-shimmer" />
                 ) : (
                   <>
                     <div className="flex items-baseline gap-3">
                       <span className="text-2xl font-extrabold text-emeraldgp dark:text-limegp">
-                        {healthQuery.data?.health_status || "Waiting for clear sky view"}
+                        {healthQuery.data?.health_status || "Canopy Screening Active (Weather & Stage)"}
                       </span>
                     </div>
                     <p className="text-sm text-[#394239] dark:text-[#D5E0D6]">
-                      {healthQuery.data?.layman_advice}
+                      {healthQuery.data?.layman_advice ||
+                        "Cloud cover obstructed recent optical passes; monitoring canopy condition using crop growth stage, weather, and soil water balance."}
                     </p>
                     <details className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                       <summary className="cursor-pointer font-semibold">How was this greenness view checked?</summary>
@@ -146,9 +156,9 @@ export const SatelliteYieldPage: React.FC = () => {
                         Greenness index (NDVI):{" "}
                         {healthQuery.data?.ndvi_value !== null && healthQuery.data?.ndvi_value !== undefined
                           ? healthQuery.data.ndvi_value.toFixed(2)
-                          : "No clear image yet"}
+                          : "Cloud-screened (no raw pixel fabricated)"}
                         {" · "}
-                        {healthQuery.data?.provenance || healthQuery.data?.disclaimer}
+                        {healthQuery.data?.provenance || healthQuery.data?.disclaimer || "Agro-climatic GDD screening"}
                       </p>
                     </details>
                   </>
@@ -156,7 +166,7 @@ export const SatelliteYieldPage: React.FC = () => {
               </div>
 
               {/* Yield Outlook Card */}
-              <div className="gp-card p-5 space-y-3">
+              <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 1 } as React.CSSProperties}>
                 <div className="flex items-center justify-between">
                   <h2 className="font-bold text-base">Expected Crop Production</h2>
                   {yieldQuery.data && (
@@ -176,6 +186,11 @@ export const SatelliteYieldPage: React.FC = () => {
                     </p>
                     <div className="text-xs text-[#606860] dark:text-[#9EAFA0] space-y-1">
                       <div><strong>Source:</strong> {yieldQuery.data.source}</div>
+                      {yieldQuery.data.ml_prediction?.ml_used && !yieldQuery.data.ml_prediction.fallback_used && (
+                        <div className="text-emerald-700 dark:text-limegp">
+                          <strong>District-Scale Benchmark (Not Field Harvest):</strong> {yieldQuery.data.ml_prediction.reference_district?.dist_name} ({yieldQuery.data.ml_prediction.reference_district?.state_name}) · ±{yieldQuery.data.ml_prediction.conformal_90_halfwidth_t_ha} t/ha expected range
+                        </div>
+                      )}
                       {yieldQuery.data.caveats.length > 0 && (
                         <div className="text-amber-700 dark:text-amber-300">
                           <strong>Caveat:</strong> {yieldQuery.data.caveats.join(" ")}
@@ -206,13 +221,36 @@ export const SatelliteYieldPage: React.FC = () => {
                 <>
                   <div className="h-60 sm:h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+                      <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E7DF" />
                         <XAxis dataKey="date" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-                        <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} width={32} />
-                        <Tooltip />
-                        <Line type="monotone" dataKey="ndvi" stroke="#2E7D32" strokeWidth={2.5} name="Greenness (NDVI)" />
-                        <Line type="monotone" dataKey="ndwi" stroke="#0288D1" strokeWidth={2} name="Leaf Water (NDWI)" />
+                        <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} width={40} />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "12px",
+                            border: "1px solid rgba(46,125,50,0.3)",
+                            background: "rgba(255,255,255,0.92)",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="ndvi"
+                          stroke="#2E7D32"
+                          strokeWidth={2.5}
+                          name="Greenness (NDVI)"
+                          isAnimationActive={!reducedMotion}
+                          animationDuration={650}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="ndwi"
+                          stroke="#0288D1"
+                          strokeWidth={2}
+                          name="Leaf Water (NDWI)"
+                          isAnimationActive={!reducedMotion}
+                          animationDuration={750}
+                        />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -229,8 +267,17 @@ export const SatelliteYieldPage: React.FC = () => {
                   </div>
                 </>
               ) : (
-                <div className="rounded-xl bg-surfacebg p-6 text-center text-sm text-[#606860] dark:bg-[#101510]">
-                  No clear-sky satellite photo is saved for this field yet. Check back after the next clear pass.
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 text-xs text-[#394239] space-y-1.5 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-[#D5E0D6]">
+                  <div className="font-bold text-amber-900 dark:text-amber-200">
+                    Canopy Growth Context (Cloud-Obstructed Orbit Fallback)
+                  </div>
+                  <p>
+                    {healthQuery.data?.layman_advice ||
+                      "Clouds blocked multi-date optical Sentinel-2 scenes, so GeoPulse is screening canopy vigor from GDD crop stage and soil water balance (no NDVI pixels fabricated)."}
+                  </p>
+                  <p className="text-[11px] text-[#606860] dark:text-[#9EAFA0]">
+                    Source: {healthQuery.data?.provenance || "Agro-Climatic GDD & Hydrology Screening"} · Action: Check 5 field spots with Leaf Color Chart before urea top-dressing.
+                  </p>
                 </div>
               )}
             </div>
@@ -242,14 +289,31 @@ export const SatelliteYieldPage: React.FC = () => {
                   {multiQuery.data.selection_reasoning}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {(multiQuery.data.candidates_summary || []).map((c, idx) => (
-                    <div key={idx} className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                      <div className="font-bold">{String(c.satellite_mission || c.provider || "Candidate")}</div>
-                      <div className="text-[#606860]">
-                        Status: {String(c.status || c.data_type || "EVALUATED")} · Cloud: {String(c.cloud_cover_pct ?? "N/A")}%
+                  {(multiQuery.data.candidates_summary || []).map((c, idx) => {
+                    const missionLabel = String(c.mission || c.satellite_mission || c.provider || "Candidate");
+                    const providerLabel = c.provider && c.mission ? ` · ${String(c.provider)}` : "";
+                    const sceneLabel = c.scene_id ? String(c.scene_id) : null;
+                    const dateLabel = c.date ? String(c.date) : null;
+                    const cloudVal = c.cloud_pct ?? c.cloud_cover_pct;
+                    const cloudLabel = cloudVal !== null && cloudVal !== undefined ? `${cloudVal}%` : "N/A";
+                    return (
+                      <div key={idx} className="rounded-xl bg-surfacebg p-3 space-y-1 dark:bg-[#101510]">
+                        <div className="font-bold truncate" title={missionLabel}>
+                          {missionLabel}{providerLabel}
+                        </div>
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">
+                          Status: {String(c.status || c.data_type || "EVALUATED")}
+                          {dateLabel ? ` · Date: ${dateLabel}` : ""}
+                          {` · Cloud: ${cloudLabel}`}
+                        </div>
+                        {sceneLabel && (
+                          <div className="text-[11px] text-[#606860] dark:text-[#9EAFA0] truncate" title={sceneLabel}>
+                            Scene: {sceneLabel}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -7,6 +7,7 @@ import { Layout } from "../components/Layout";
 import { QueryErrorCard } from "../components/InfoBadge";
 import { LandValidationCard } from "../components/LandValidationCard";
 import { FieldMapLibre } from "../components/FieldMapLibre";
+import { CropArtBanner } from "../components/MotionPrimitives";
 import type { FieldParcel, GeoJsonFeatureCollection, LandValidationResponse } from "../types/api";
 
 export const FieldsPage: React.FC = () => {
@@ -230,7 +231,7 @@ export const FieldsPage: React.FC = () => {
                 setDrawingMode((prev) => !prev);
                 setDrawnPoints([]);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emeraldgp px-4 py-2.5 text-xs font-bold text-white min-h-[42px]"
+              className="gp-btn-primary px-4 py-2.5 text-xs min-h-[42px]"
             >
               <Plus className="h-4 w-4" />
               {drawingMode ? "Cancel Marking" : "Add New Field"}
@@ -238,9 +239,9 @@ export const FieldsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void handleExportGeoJson()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-surfaceborder bg-white px-4 py-2.5 text-xs font-bold text-pine min-h-[42px] dark:border-[#2B3D2B] dark:bg-[#182218] dark:text-white"
+              className="gp-btn-secondary px-4 py-2.5 text-xs font-bold text-pine min-h-[42px] dark:text-white"
             >
-              <Download className="h-4 w-4 text-emeraldgp" />
+              <Download className="h-4 w-4 text-emeraldgp dark:text-limegp" />
               Download Field Map
             </button>
           </div>
@@ -449,32 +450,42 @@ export const FieldsPage: React.FC = () => {
 
         {/* Saved Fields Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {fields.map((field) => (
+          {fields.map((field, idx) => (
             <div
               key={field.id}
-              className={`gp-card p-5 space-y-3 transition ${
-                selectedFieldId === field.id ? "ring-2 ring-emeraldgp" : ""
+              style={{ "--gp-idx": Math.min(idx, 6) } as React.CSSProperties}
+              className={`gp-card-interactive gp-stagger p-5 space-y-3 overflow-hidden ${
+                selectedFieldId === field.id
+                  ? "ring-2 ring-emeraldgp shadow-gp-glow border-emeraldgp/60"
+                  : ""
               }`}
             >
+              <CropArtBanner
+                cropType={field.crop_type}
+                areaAcres={field.area_acres}
+                selected={selectedFieldId === field.id}
+              />
               <div className="flex items-start justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedFieldId(field.id)}
-                  className="text-left"
+                  className="text-left group"
                 >
-                  <h3 className="font-bold text-base text-pine dark:text-white">{field.name}</h3>
+                  <h3 className="font-bold text-base text-pine dark:text-white group-hover:text-emeraldgp dark:group-hover:text-limegp transition-colors">
+                    {field.name}
+                  </h3>
                   <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                     {field.crop_type} · {field.soil_type || "Loam"} · {field.area_acres.toFixed(2)} ac
                   </p>
                 </button>
                 <div className="flex flex-col items-end gap-1">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                       field.land_validation_status === "AGRICULTURAL"
-                        ? "bg-mist text-emeraldgp"
+                        ? "bg-mist text-emeraldgp border-emerald-200 dark:bg-emerald-950/60 dark:text-limegp dark:border-emerald-800"
                         : field.land_validation_status === "BUILT_UP" || field.land_validation_status === "MIXED"
-                          ? "bg-rose-100 text-rose-800"
-                          : "bg-amber-100 text-amber-800"
+                          ? "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"
+                          : "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800"
                     }`}
                   >
                     {field.land_validation_status === "AGRICULTURAL"
@@ -539,8 +550,8 @@ export const FieldsPage: React.FC = () => {
 
         {/* Edit Field Modal */}
         {editingField && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
-            <div className="gp-card w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-3 sm:p-4">
+            <div className="gp-card gp-modal-enter w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-3 shadow-2xl">
               <h2 className="text-lg font-bold">Edit Field Parcel</h2>
               <label className="block text-xs font-semibold">
                 Parcel Name

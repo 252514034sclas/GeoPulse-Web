@@ -57,8 +57,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 const RouteFallback: React.FC = () => (
-  <div className="min-h-screen flex items-center justify-center bg-surfacebg text-sm text-[#606860] dark:bg-pine dark:text-[#9EAFA0]">
-    Loading GeoPulse workspace...
+  <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-surfacebg text-sm text-[#606860] dark:bg-pine dark:text-[#9EAFA0]">
+    <div className="h-10 w-10 rounded-xl gp-shimmer" />
+    <span>Loading GeoPulse workspace...</span>
   </div>
 );
 

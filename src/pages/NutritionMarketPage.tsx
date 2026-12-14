@@ -1,9 +1,20 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { apiClient, extractApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { Layout } from "../components/Layout";
 import { InfoBadge, QueryErrorCard, StaleNotice } from "../components/InfoBadge";
+import { AnimatedNumber, usePrefersReducedMotion } from "../components/MotionPrimitives";
 import { RecommendationCard } from "../components/RecommendationCard";
 import type {
   BudgetSummaryResponse,
@@ -16,6 +27,7 @@ import type {
 export const NutritionMarketPage: React.FC = () => {
   const { selectedFieldId, t } = useAuth();
   const qc = useQueryClient();
+  const reducedMotion = usePrefersReducedMotion();
 
   const [soilN, setSoilN] = useState("");
   const [soilP, setSoilP] = useState("");
@@ -115,12 +127,13 @@ export const NutritionMarketPage: React.FC = () => {
           isCached={Boolean(mkt?.information_type === "HISTORICAL")}
           maxAgeHours={72}
           label="Market price guide"
+          actionHint="Verify local APMC mandi quotes before selling today."
         />
 
         {/* Local Market Prices (Top Priority on Market Page) */}
         <div className="gp-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Local Market (Mandi) Prices</h2>
+            <h2 className="font-bold text-base">Latest verified market trend</h2>
             {mkt && (
               <InfoBadge
                 informationType={mkt.information_type}
@@ -130,22 +143,73 @@ export const NutritionMarketPage: React.FC = () => {
             )}
           </div>
           {mkt && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm space-y-1 dark:border-emerald-800 dark:bg-emerald-950/40">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm space-y-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
+              {mkt.is_stale_archive && (
+                <div className="rounded-lg border border-amber-300 bg-amber-100/80 px-2.5 py-1.5 text-xs font-semibold text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
+                  {mkt.stale_warning || `Historical reference (${mkt.observation_date || "archive"}) — verify live local mandi clearing quotes before selling.`}
+                </div>
+              )}
               <div className="font-bold">{mkt.farmer_message}</div>
               <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                 Typical range: Rs {mkt.min_price.toFixed(0)} – Rs {mkt.max_price.toFixed(0)} per Quintal · {mkt.trend_summary} · Based on: {mkt.source}
               </div>
+              {mkt.ml_prediction?.ml_used && !mkt.ml_prediction.fallback_used && (
+                <div className="pt-1 text-xs text-emerald-800 dark:text-limegp">
+                  <strong>7-Day Outlook ({mkt.ml_prediction.predicted_direction_7d}):</strong> Est. Rs{" "}
+                  {mkt.ml_prediction.forecast_low_7d?.toFixed(0)}–{mkt.ml_prediction.forecast_high_7d?.toFixed(0)}/q{" "}
+                  <span className="text-[#606860] dark:text-[#9EAFA0]">
+                    ({mkt.ml_prediction.disclaimer || "Historical pattern estimate; not a guaranteed mandi price."})
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
           {(mandiRatesQuery.data || []).length > 0 && (
             <>
+              <div className="gp-gloss-inset p-3.5 space-y-2">
+                <div className="text-xs font-bold text-pine dark:text-white">
+                  Regional Modal Price Comparison (Rs / Quintal)
+                </div>
+                <div className="h-44 sm:h-52 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={mandiRatesQuery.data!.slice(0, 6).map((r) => ({
+                        name: `${r.commodity} (${r.mandi_name})`.slice(0, 22),
+                        price: r.modal_price,
+                      }))}
+                      margin={{ left: -8, right: 8, top: 6, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#DCE5DA" />
+                      <XAxis dataKey="name" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                      <YAxis width={44} tick={{ fontSize: 10 }} />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "12px",
+                          border: "1px solid rgba(46,125,50,0.3)",
+                          background: "rgba(255,255,255,0.92)",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar
+                        dataKey="price"
+                        name="Price (Rs/q)"
+                        fill="#2E7D32"
+                        radius={[8, 8, 0, 0]}
+                        isAnimationActive={!reducedMotion}
+                        animationDuration={650}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
               {/* Mobile Card List (320px–767px) */}
               <div className="grid grid-cols-1 gap-2.5 md:hidden">
                 {mandiRatesQuery.data!.map((row, idx) => (
                   <div
                     key={`m-${row.id ?? idx}`}
-                    className="rounded-xl border border-surfaceborder bg-surfacebg p-3 flex items-center justify-between gap-3 text-xs dark:border-[#2B3D2B] dark:bg-[#101510]"
+                    className="gp-gloss-inset p-3.5 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-sm truncate">{row.commodity}</div>
@@ -153,9 +217,10 @@ export const NutritionMarketPage: React.FC = () => {
                         {row.mandi_name}, {row.state}
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-extrabold text-sm text-emeraldgp">Rs {row.modal_price}/q</div>
-                      <div className="text-[11px] text-[#606860]">
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="font-extrabold text-sm text-emeraldgp dark:text-limegp">Rs {row.modal_price}/q</div>
+                      <div className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${row.trend_pct >= 0 ? "text-emerald-700 dark:text-limegp" : "text-amber-700 dark:text-amber-300"}`}>
+                        {row.trend_pct >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                         {row.trend_pct >= 0 ? `+${row.trend_pct}%` : `${row.trend_pct}%`}
                       </div>
                     </div>
@@ -167,20 +232,29 @@ export const NutritionMarketPage: React.FC = () => {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-surfaceborder text-[#606860]">
-                      <th className="py-2 pr-4">Crop</th>
-                      <th className="py-2 pr-4">Market</th>
-                      <th className="py-2 pr-4">Price (Rs/q)</th>
-                      <th className="py-2">Change</th>
+                    <tr className="border-b border-surfaceborder text-[#606860] dark:border-[#2B3D2B] dark:text-[#9EAFA0]">
+                      <th className="py-2.5 pr-4">Crop</th>
+                      <th className="py-2.5 pr-4">Market</th>
+                      <th className="py-2.5 pr-4">Price (Rs/q)</th>
+                      <th className="py-2.5">Change</th>
                     </tr>
                   </thead>
                   <tbody>
                     {mandiRatesQuery.data!.map((row, idx) => (
-                      <tr key={row.id ?? idx} className="border-b border-surfaceborder/50">
-                        <td className="py-2 pr-4 font-semibold">{row.commodity}</td>
-                        <td className="py-2 pr-4">{row.mandi_name}, {row.state}</td>
-                        <td className="py-2 pr-4 font-bold">Rs {row.modal_price}</td>
-                        <td className="py-2">{row.trend_pct >= 0 ? `+${row.trend_pct}%` : `${row.trend_pct}%`}</td>
+                      <tr key={row.id ?? idx} className="border-b border-surfaceborder/50 hover:bg-mist/35 dark:border-[#2B3D2B]/60 dark:hover:bg-[#1E2E20]/50 transition-colors">
+                        <td className="py-2.5 pr-4 font-semibold">{row.commodity}</td>
+                        <td className="py-2.5 pr-4">{row.mandi_name}, {row.state}</td>
+                        <td className="py-2.5 pr-4 font-bold tabular-nums">Rs {row.modal_price}</td>
+                        <td className="py-2.5 tabular-nums">
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+                            row.trend_pct >= 0
+                              ? "bg-emerald-100/80 text-emerald-900 dark:bg-emerald-950/60 dark:text-limegp"
+                              : "bg-amber-100/80 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
+                          }`}>
+                            {row.trend_pct >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                            {row.trend_pct >= 0 ? `+${row.trend_pct}%` : `${row.trend_pct}%`}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -193,7 +267,7 @@ export const NutritionMarketPage: React.FC = () => {
         {/* Fertilizer Amounts + Optional Soil Health Card Numbers */}
         <div className="gp-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Fertilizer Needed for This Field</h2>
+            <h2 className="font-bold text-base">Recommended nutrient management</h2>
             {fert && (
               <InfoBadge
                 informationType={fert.information_type || "MODEL_ESTIMATED"}
@@ -201,6 +275,11 @@ export const NutritionMarketPage: React.FC = () => {
               />
             )}
           </div>
+          {fert?.soil_assumptions && (
+            <div className="rounded-xl border border-slate-200 bg-surfacebg p-3 text-xs text-[#606860] dark:border-[#2B3D2B] dark:bg-[#101510] dark:text-[#9EAFA0]">
+              <strong>Baseline soil assumptions:</strong> pH {fert.soil_assumptions.assumed_ph_range || "6.5 - 7.5"} · SOC {fert.soil_assumptions.assumed_organic_carbon || "Medium (~0.5%)"} — {fert.soil_assumptions.ml_status || "Enter Soil Health Card NPK above for lab calibration."}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <input
@@ -237,20 +316,26 @@ export const NutritionMarketPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                    <div className="text-xs text-[#606860]">Urea</div>
-                    <div className="text-xl font-extrabold text-emeraldgp">{fert.urea_total_kg} kg</div>
-                    <div className="text-xs text-[#606860]">{fert.urea_per_acre_kg} kg/acre</div>
+                  <div className="gp-gloss-inset p-3.5">
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">Urea</div>
+                    <div className="text-xl font-extrabold text-emeraldgp dark:text-limegp tabular-nums">
+                      <AnimatedNumber value={fert.urea_total_kg} suffix=" kg" />
+                    </div>
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">{fert.urea_per_acre_kg} kg/acre</div>
                   </div>
-                  <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                    <div className="text-xs text-[#606860]">DAP</div>
-                    <div className="text-xl font-extrabold">{fert.dap_total_kg} kg</div>
-                    <div className="text-xs text-[#606860]">{fert.dap_per_acre_kg} kg/acre</div>
+                  <div className="gp-gloss-inset p-3.5">
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">DAP</div>
+                    <div className="text-xl font-extrabold tabular-nums">
+                      <AnimatedNumber value={fert.dap_total_kg} suffix=" kg" />
+                    </div>
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">{fert.dap_per_acre_kg} kg/acre</div>
                   </div>
-                  <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                    <div className="text-xs text-[#606860]">MOP (Potash)</div>
-                    <div className="text-xl font-extrabold">{fert.mop_total_kg} kg</div>
-                    <div className="text-xs text-[#606860]">{fert.mop_per_acre_kg} kg/acre</div>
+                  <div className="gp-gloss-inset p-3.5">
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">MOP (Potash)</div>
+                    <div className="text-xl font-extrabold tabular-nums">
+                      <AnimatedNumber value={fert.mop_total_kg} suffix=" kg" />
+                    </div>
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">{fert.mop_per_acre_kg} kg/acre</div>
                   </div>
                 </div>
               )}
@@ -326,7 +411,7 @@ export const NutritionMarketPage: React.FC = () => {
             <button
               type="submit"
               disabled={addExpenseMutation.isPending}
-              className="rounded-xl bg-emeraldgp px-4 py-2 text-sm font-bold text-white"
+              className="gp-btn-primary px-4 py-2 text-sm min-h-[44px]"
             >
               Add Expense
             </button>

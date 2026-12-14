@@ -39,35 +39,35 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen grid lg:grid-cols-2 bg-surfacebg dark:bg-pine">
       {/* Left Brand Showcase */}
       <div className="gp-hero text-white p-5 sm:p-10 lg:p-12 flex flex-col justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="h-11 w-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             <Leaf className="h-6 w-6 text-limegp" />
           </div>
           <div>
-            <div className="text-2xl font-extrabold">GeoPulse</div>
-            <div className="text-xs text-mist/80">Smart Farm Assistant</div>
+            <div className="text-2xl font-extrabold tracking-tight">GeoPulse</div>
+            <div className="text-xs text-mist/85">Smart Farm Assistant</div>
           </div>
         </div>
 
-        <div className="my-5 sm:my-10 space-y-4 sm:space-y-5 max-w-lg">
-          <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">
+        <div className="relative z-10 my-5 sm:my-10 space-y-4 sm:space-y-5 max-w-lg gp-page-enter">
+          <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight">
             Know what your fields need today.
           </h1>
           <p className="text-sm sm:text-base text-mist/90 leading-relaxed">
             Check soil moisture, daily rain forecasts, when to water or spray, crop health from satellite photos, fertilizer needs, and local mandi prices in English or Tamil.
           </p>
           <div className="grid sm:grid-cols-3 gap-3 pt-2 text-xs">
-            <div className="rounded-xl bg-white/10 p-3.5 space-y-1">
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5 space-y-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform duration-200 hover:-translate-y-0.5">
               <Droplets className="h-4 w-4 text-limegp" />
               <div className="font-bold">Watering Checks</div>
               <div className="text-mist/80">Right water amount for your crop</div>
             </div>
-            <div className="rounded-xl bg-white/10 p-3.5 space-y-1">
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5 space-y-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform duration-200 hover:-translate-y-0.5">
               <CloudRain className="h-4 w-4 text-limegp" />
               <div className="font-bold">Weather &amp; Spraying</div>
               <div className="text-mist/80">Rain alerts and safe spray times</div>
             </div>
-            <div className="rounded-xl bg-white/10 p-3.5 space-y-1">
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5 space-y-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform duration-200 hover:-translate-y-0.5">
               <Sprout className="h-4 w-4 text-limegp" />
               <div className="font-bold">Crop &amp; Market Guide</div>
               <div className="text-mist/80">Crop health, urea/DAP, mandi rates</div>
@@ -75,14 +75,14 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="text-xs text-mist/75">
+        <div className="relative z-10 text-xs text-mist/80">
           Free Kisan Call Center Help: 1800-180-1551
         </div>
       </div>
 
       {/* Right Sign In Form */}
       <div className="flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md gp-card p-6 sm:p-8 space-y-6">
+        <div className="w-full max-w-md gp-card gp-modal-enter p-6 sm:p-8 space-y-6">
           <div>
             <h2 className="text-2xl font-bold text-pine dark:text-white">Sign in to Your Farm</h2>
             <p className="text-sm text-[#606860] dark:text-[#9EAFA0] mt-1">
@@ -139,7 +139,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-emeraldgp py-3 text-sm font-bold text-white hover:bg-evergreen disabled:opacity-60 transition"
+              className="w-full gp-btn-primary py-3 text-sm disabled:opacity-60"
             >
               {submitting ? "Signing in..." : "Sign In"}
             </button>
@@ -196,7 +196,7 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surfacebg dark:bg-pine p-4 sm:p-8">
-      <div className="w-full max-w-lg gp-card p-6 sm:p-8 space-y-5">
+      <div className="w-full max-w-lg gp-card gp-modal-enter p-6 sm:p-8 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-pine dark:text-white">Create Your Farm Account</h1>
@@ -204,7 +204,9 @@ export const RegisterPage: React.FC = () => {
               Step 1 of 2: Save your farm profile, then add your first field.
             </p>
           </div>
-          <Leaf className="h-7 w-7 text-emeraldgp" />
+          <div className="h-11 w-11 rounded-xl bg-mist flex items-center justify-center dark:bg-[#223022] shrink-0">
+            <Leaf className="h-6 w-6 text-emeraldgp dark:text-limegp" />
+          </div>
         </div>
 
         {error && (
@@ -288,7 +290,7 @@ export const RegisterPage: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-emeraldgp py-3 text-sm font-bold text-white hover:bg-evergreen disabled:opacity-60"
+            className="w-full gp-btn-primary py-3 text-sm disabled:opacity-60"
           >
             {submitting ? "Creating account..." : "Register & Open Dashboard"}
           </button>
@@ -327,8 +329,13 @@ export const ForgotPasswordPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surfacebg dark:bg-pine p-4">
-      <div className="w-full max-w-md gp-card p-6 sm:p-8 space-y-5">
-        <h1 className="text-xl font-bold">Password Recovery</h1>
+      <div className="w-full max-w-md gp-card gp-modal-enter p-6 sm:p-8 space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-mist flex items-center justify-center dark:bg-[#223022] shrink-0">
+            <Leaf className="h-5 w-5 text-emeraldgp dark:text-limegp" />
+          </div>
+          <h1 className="text-xl font-bold">Password Recovery</h1>
+        </div>
         <p className="text-sm text-[#606860] dark:text-[#9EAFA0]">
           Enter your registered email address. GeoPulse discloses the exact server delivery status without fabricating confirmation.
         </p>
@@ -360,7 +367,7 @@ export const ForgotPasswordPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-emeraldgp py-2.5 text-sm font-bold text-white"
+            className="w-full gp-btn-primary py-2.5 text-sm disabled:opacity-60"
           >
             {loading ? "Checking recovery delivery..." : "Request Recovery Status"}
           </button>

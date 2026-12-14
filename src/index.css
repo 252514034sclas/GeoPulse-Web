@@ -2,6 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --gp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gp-fast: 180ms;
+  --gp-medium: 280ms;
+  --gp-card-bg: rgba(255, 255, 255, 0.88);
+  --gp-card-border: rgba(214, 226, 212, 0.9);
+  --gp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark {
+  --gp-card-bg: rgba(22, 34, 24, 0.86);
+  --gp-card-border: rgba(52, 78, 55, 0.68);
+  --gp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 @layer base {
   html,
   body {
@@ -10,6 +25,16 @@
 
   body {
     font-family: "Inter", system-ui, sans-serif;
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(76, 175, 80, 0.10), transparent 36%),
+      radial-gradient(circle at 92% 14%, rgba(46, 125, 50, 0.08), transparent 42%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at 10% 0%, rgba(76, 175, 80, 0.11), transparent 38%),
+      radial-gradient(circle at 88% 12%, rgba(30, 58, 36, 0.28), transparent 44%);
   }
 
   h1,
@@ -24,21 +49,296 @@
     outline-offset: 2px;
   }
 
+  input,
+  select,
+  textarea {
+    transition:
+      border-color var(--gp-fast) var(--gp-ease),
+      box-shadow var(--gp-fast) var(--gp-ease),
+      background-color var(--gp-fast) var(--gp-ease);
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #2e7d32;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.16);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    * {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
 
+/* =========================================================================
+   GeoPulse Glossy Surface & Motion Design Tokens
+   ========================================================================= */
+
 .gp-card {
-  @apply rounded-2xl border border-surfaceborder bg-white shadow-sm dark:border-[#2B3D2B] dark:bg-[#182218];
+  @apply rounded-2xl border backdrop-blur-sm;
+  background: var(--gp-card-bg);
+  border-color: var(--gp-card-border);
+  box-shadow:
+    var(--gp-specular),
+    0 1px 2px rgba(16, 21, 16, 0.04),
+    0 10px 26px -14px rgba(21, 38, 24, 0.12);
   overflow-wrap: anywhere;
+  transition:
+    transform var(--gp-medium) var(--gp-ease),
+    box-shadow var(--gp-medium) var(--gp-ease),
+    border-color var(--gp-medium) var(--gp-ease),
+    background-color var(--gp-fast) var(--gp-ease);
+}
+
+.dark .gp-card {
+  box-shadow:
+    var(--gp-specular),
+    0 8px 24px -12px rgba(0, 0, 0, 0.45);
+}
+
+.gp-card-interactive {
+  @apply gp-card relative;
+}
+
+.gp-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(46, 125, 50, 0.48);
+  box-shadow:
+    var(--gp-specular),
+    0 8px 20px -10px rgba(46, 125, 50, 0.22),
+    0 18px 34px -18px rgba(21, 38, 24, 0.18);
+}
+
+.gp-card-interactive:active {
+  transform: translateY(0) scale(0.992);
+}
+
+.gp-glass-panel {
+  @apply border backdrop-blur-md;
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(214, 226, 212, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.dark .gp-glass-panel {
+  background: rgba(18, 29, 20, 0.82);
+  border-color: rgba(50, 74, 53, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .gp-hero {
-  background: linear-gradient(135deg, #152618 0%, #2e7d32 60%, #101510 100%);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(129, 199, 132, 0.28), transparent 46%),
+    radial-gradient(circle at 14% 85%, rgba(76, 175, 80, 0.22), transparent 44%),
+    linear-gradient(135deg, #0d1c10 0%, #16381d 46%, #266c2b 82%, #112415 100%);
+  box-shadow:
+    0 18px 42px -18px rgba(15, 42, 20, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.gp-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 34%,
+    transparent 56%
+  );
+}
+
+.gp-gloss-inset {
+  @apply rounded-xl border;
+  background: linear-gradient(180deg, rgba(244, 249, 243, 0.92) 0%, rgba(235, 244, 234, 0.76) 100%);
+  border-color: rgba(210, 226, 208, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dark .gp-gloss-inset {
+  background: linear-gradient(180deg, rgba(20, 32, 22, 0.9) 0%, rgba(15, 23, 16, 0.95) 100%);
+  border-color: rgba(45, 68, 48, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.gp-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl font-bold text-white;
+  background: linear-gradient(135deg, #2e7d32 0%, #3b9440 55%, #1e5f23 100%);
+  background-size: 160% 160%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 18px -8px rgba(46, 125, 50, 0.55);
+  transition:
+    transform var(--gp-fast) var(--gp-ease),
+    box-shadow var(--gp-fast) var(--gp-ease),
+    background-position var(--gp-medium) var(--gp-ease),
+    opacity var(--gp-fast) ease;
+}
+
+.gp-btn-primary:hover:not(:disabled) {
+  background-position: 100% 50%;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 24px -8px rgba(46, 125, 50, 0.62);
+}
+
+.gp-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.gp-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border font-semibold;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(214, 226, 212, 0.95);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    transform var(--gp-fast) var(--gp-ease),
+    background-color var(--gp-fast) var(--gp-ease),
+    border-color var(--gp-fast) var(--gp-ease),
+    box-shadow var(--gp-fast) var(--gp-ease);
+}
+
+.dark .gp-btn-secondary {
+  background: rgba(24, 36, 26, 0.85);
+  border-color: rgba(51, 75, 54, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.gp-btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(46, 125, 50, 0.45);
+  background: rgba(232, 245, 233, 0.72);
+}
+
+.dark .gp-btn-secondary:hover:not(:disabled) {
+  background: rgba(34, 52, 37, 0.92);
+}
+
+.gp-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* =========================================================================
+   Motion Primitives (GPU-light, layout-shift free)
+   ========================================================================= */
+
+@keyframes gpFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gpModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gpSlideDrawer {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gpShimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes gpAttentionPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(245, 158, 11, 0);
+  }
+}
+
+@keyframes gpGentleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.gp-page-enter {
+  animation: gpFadeUp 280ms var(--gp-ease) both;
+}
+
+.gp-stagger {
+  animation: gpFadeUp 320ms var(--gp-ease) both;
+  animation-delay: calc(var(--gp-idx, 0) * 55ms);
+}
+
+.gp-modal-enter {
+  animation: gpModalIn 220ms var(--gp-ease) both;
+}
+
+.gp-drawer-enter {
+  animation: gpSlideDrawer 240ms var(--gp-ease) both;
+}
+
+.gp-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(222, 232, 220, 0.55) 25%,
+    rgba(244, 249, 243, 0.95) 50%,
+    rgba(222, 232, 220, 0.55) 75%
+  );
+  background-size: 200% 100%;
+  animation: gpShimmerSweep 1.35s ease-in-out infinite;
+}
+
+.dark .gp-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 36, 26, 0.75) 25%,
+    rgba(42, 64, 45, 0.9) 50%,
+    rgba(24, 36, 26, 0.75) 75%
+  );
+  background-size: 200% 100%;
+}
+
+.gp-badge-attention {
+  animation: gpAttentionPulse 2.4s ease-in-out infinite;
+}
+
+.gp-weather-float {
+  animation: gpGentleFloat 3.6s ease-in-out infinite;
 }
 
 .pb-safe {

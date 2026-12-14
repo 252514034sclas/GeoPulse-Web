@@ -45,7 +45,7 @@ export const LandValidationCard: React.FC<Props> = ({
       : validation.recommended_action;
 
   return (
-    <div role="status" className={`rounded-2xl border-2 p-4 space-y-3 ${toneCls}`}>
+    <div role="status" className={`gp-modal-enter rounded-2xl border-2 backdrop-blur-sm shadow-gp-card p-4 space-y-3 ${toneCls}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-start gap-2.5">
           {isOk ? (
@@ -56,7 +56,7 @@ export const LandValidationCard: React.FC<Props> = ({
             <HelpCircle className="h-5 w-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
           )}
           <div>
-            <div className="font-extrabold text-sm">{validation.title}</div>
+            <div className="font-extrabold text-sm">{validation.title.replace(/^⚠️\s*/u, "")}</div>
             <div className="text-xs opacity-80">
               Result: {validation.status} · Reliability: {validation.confidence_level}
             </div>
@@ -123,9 +123,9 @@ export const LandValidationCard: React.FC<Props> = ({
             type="button"
             onClick={onRetry}
             disabled={retrying}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-pine px-3.5 py-2 text-xs font-bold text-white min-h-[38px]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-pine px-3.5 py-2 text-xs font-bold text-white min-h-[38px] shadow-sm transition hover:bg-forest active:scale-[0.985]"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
             {retrying ? "Checking..." : "Retry Land Check"}
           </button>
         )}
@@ -133,7 +133,7 @@ export const LandValidationCard: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClearBoundary}
-            className="rounded-xl border border-current px-3.5 py-2 text-xs font-bold min-h-[38px]"
+            className="rounded-xl border border-current bg-white/40 px-3.5 py-2 text-xs font-bold min-h-[38px] transition hover:bg-white/70 active:scale-[0.985]"
           >
             Clear &amp; Select Another Field
           </button>

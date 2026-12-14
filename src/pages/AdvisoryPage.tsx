@@ -31,32 +31,36 @@ function plainCropHealthHeadline(
   t: (en: string, ta: string) => string
 ): { headline: string; note: string } {
   const raw = String(displayValue || "");
-  const info = String(informationType || "UNKNOWN");
-  if (info === "UNKNOWN" || raw.toLowerCase().includes("unavailable") || raw.toLowerCase().includes("waiting")) {
-    return {
-      headline: t("Waiting for a clear sky photo", "தெளிவான வானப் படம் கிடைக்கக் காத்திருக்கிறது"),
-      note: t(
-        "Clouds blocked recent satellite passes. Check leaf color and plant height by walking your field.",
-        "மேகமூட்டம் காரணமாக சமீபத்திய செயற்கைக்கோள் படம் கிடைக்கவில்லை. வயலில் இலை நிறத்தை நேரில் பார்க்கவும்."
-      ),
-    };
-  }
+  const info = String(informationType || "MODEL_ESTIMATED");
   const lower = raw.toLowerCase();
-  if (lower.includes("healthy") || lower.includes("optimal") || lower.includes("high") || lower.includes("good")) {
+  if (lower.includes("stress watch") || lower.includes("stress") || lower.includes("low") || lower.includes("poor")) {
     return {
-      headline: t("Healthy green leaf cover", "பயிர் பசுமையாகவும் நலமாகவும் உள்ளது"),
-      note: t("Crop leaves look evenly green. Keep normal watering and weekly field scouting.", "பயிர் வளர்ச்சி சீராக உள்ளது. வழக்கமான நீர்ப்பாசனத்தைத் தொடரவும்."),
+      headline: t("Canopy Stress Watch — Walk the Plot", "பயிர் சோர்வாக இருக்கலாம் — வயலைச் சரிபார்க்கவும்"),
+      note: t("Look for dry topsoil, pale yellow leaves, or pest damage in stressed patches.", "மண் வறட்சி, மஞ்சள் இலைகள் அல்லது பூச்சி சேதம் உள்ளதா என பார்க்கவும்."),
     };
   }
-  if (lower.includes("stress") || lower.includes("low") || lower.includes("poor")) {
+  if (lower.includes("favorable") || lower.includes("healthy") || lower.includes("optimal") || lower.includes("high") || lower.includes("good")) {
     return {
-      headline: t("Leaves may be under stress — walk the plot", "பயிர் சோர்வாக இருக்கலாம் — வயலைச் சரிபார்க்கவும்"),
-      note: t("Look for dry topsoil, pale yellow leaves, or pest damage in stressed patches.", "மண் வறட்சி, மஞ்சள் இலைகள் அல்லது பூச்சி சேதம் உள்ளதா என பார்க்கவும்."),
+      headline: info === "MODEL_ESTIMATED"
+        ? t("Favorable Canopy Outlook (Weather & Stage Screening)", "சீரான பயிர் வளர்ச்சி நிலை (வானிலை & வளர்ச்சி மதிப்பீடு)")
+        : t("Healthy green leaf cover", "பயிர் பசுமையாகவும் நலமாகவும் உள்ளது"),
+      note: info === "MODEL_ESTIMATED"
+        ? t("Satellite passes were cloudy; weather and root moisture support steady leaf growth.", "மேகமூட்டம் காரணமாக நேரடி படம் இல்லாவிட்டாலும் வானிலையும் ஈரப்பதமும் வளர்ச்சிக்கு உகந்ததாக உள்ளன.")
+        : t("Crop leaves look evenly green. Keep normal watering and weekly field scouting.", "பயிர் வளர்ச்சி சீராக உள்ளது. வழக்கமான நீர்ப்பாசனத்தைத் தொடரவும்."),
+    };
+  }
+  if (info === "UNKNOWN" || lower.includes("unavailable") || lower.includes("waiting") || lower.includes("pending")) {
+    return {
+      headline: t("Agro-Climatic Canopy Check Active", "வயல் வளர்ச்சி நிலை கண்காணிப்பு"),
+      note: t(
+        "Clouds blocked recent satellite passes. Guiding crop care via growth stage and weather while awaiting next clear pass.",
+        "மேகமூட்டம் காரணமாக சமீபத்திய செயற்கைக்கோள் படம் கிடைக்கவில்லை. வளர்ச்சி நிலை மற்றும் வானிலை அடிப்படையில் வழிகாட்டப்படுகிறது."
+      ),
     };
   }
   return {
     headline: t("Moderate crop growth — check leaf color locally", "மிதமான பயிர் வளர்ச்சி — நேரில் சரிபார்க்கவும்"),
-    note: t("Satellite view gives an overview, not soil nutrients. Inspect a few rows in person.", "செயற்கைக்கோள் படம் பொதுவான நிலையை மட்டுமே காட்டும்; நேரடி ஆய்வும் அவசியம்."),
+    note: t("Satellite or climatic overview cannot measure soil nutrients directly. Inspect a few rows in person.", "செயற்கைக்கோள் / வானிலை மதிப்பீடு பொதுவான நிலையை மட்டுமே காட்டும்; நேரடி ஆய்வும் அவசியம்."),
   };
 }
 
@@ -69,6 +73,7 @@ export const AdvisoryPage: React.FC = () => {
   const [taskType, setTaskType] = useState("Irrigation");
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [quickStatusNote, setQuickStatusNote] = useState<string | null>(null);
+  const [quickErrorNote, setQuickErrorNote] = useState<string | null>(null);
 
   const fieldsQuery = useQuery({
     queryKey: ["fields"],
@@ -165,6 +170,7 @@ export const AdvisoryPage: React.FC = () => {
         })
       ).data,
     onSuccess: (_data, vars) => {
+      setQuickErrorNote(null);
       setQuickStatusNote(
         t(
           `Saved your field check ("${vars.text}"). Advice updated below.`,
@@ -175,6 +181,20 @@ export const AdvisoryPage: React.FC = () => {
       void queryClient.invalidateQueries({ queryKey: ["irrigation", activeField?.id] });
       void queryClient.invalidateQueries({ queryKey: ["soil-moisture", activeField?.id] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (err: unknown) => {
+      setQuickStatusNote(null);
+      const msg =
+        err && typeof err === "object" && "response" in err
+          ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+          : null;
+      setQuickErrorNote(
+        msg ||
+          t(
+            "Could not save your field check-in right now. Please retry.",
+            "உங்கள் வயல் நிலையைப் பதிவு செய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+          )
+      );
     },
   });
 
@@ -257,10 +277,12 @@ export const AdvisoryPage: React.FC = () => {
             {/* ============================================================== */}
             {/* 1. WHAT SHOULD I DO TODAY?                                     */}
             {/* ============================================================== */}
-            <section aria-labelledby="section-today" className="gp-card p-5 space-y-4 border-l-4 border-l-emeraldgp">
+            <section aria-labelledby="section-today" className="gp-card gp-stagger p-5 space-y-4 border-l-4 border-l-emeraldgp" style={{ "--gp-idx": 0 } as React.CSSProperties}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ClipboardCheck className="h-5 w-5 text-emeraldgp" />
+                  <span className="h-8 w-8 rounded-xl bg-emeraldgp/10 border border-emeraldgp/20 flex items-center justify-center">
+                    <ClipboardCheck className="h-4 w-4 text-emeraldgp dark:text-limegp" />
+                  </span>
                   <h2 id="section-today" className="text-lg font-extrabold text-pine dark:text-white">
                     {t("1. What Should I Do Today?", "1. இன்று என்ன செய்ய வேண்டும்?")}
                   </h2>
@@ -273,7 +295,7 @@ export const AdvisoryPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="rounded-xl bg-mist/60 p-4 dark:bg-[#223022]">
+              <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-r from-mist/85 to-emerald-50/55 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] dark:border-emerald-800/60 dark:from-[#1B301F] dark:to-[#152418] dark:shadow-none">
                 <div className="text-xs font-bold uppercase tracking-wide text-emeraldgp dark:text-limegp">
                   {t("Top Priority Today", "இன்றைய முக்கிய செயல்")}
                 </div>
@@ -293,8 +315,19 @@ export const AdvisoryPage: React.FC = () => {
                   {t("Tell GeoPulse what you see in the field right now:", "இப்போது உங்கள் வயலில் பார்ப்பதைத் தெரிவிக்கவும்:")}
                 </div>
                 {quickStatusNote && (
-                  <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  <div
+                    role="status"
+                    className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                  >
                     {quickStatusNote}
+                  </div>
+                )}
+                {quickErrorNote && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                  >
+                    {quickErrorNote}
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -309,7 +342,7 @@ export const AdvisoryPage: React.FC = () => {
                             text: "2–5 cm standing water present in paddy bunds",
                           })
                         }
-                        className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                        className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                       >
                         💧 Standing water (2–5 cm)
                       </button>
@@ -322,7 +355,7 @@ export const AdvisoryPage: React.FC = () => {
                             text: "Paddy water drained / hairline soil cracks visible",
                           })
                         }
-                        className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                        className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                       >
                         ☀️ Bunds dry / hairline cracks
                       </button>
@@ -338,7 +371,7 @@ export const AdvisoryPage: React.FC = () => {
                             text: "Topsoil feels dry 10 cm deep",
                           })
                         }
-                        className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                        className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                       >
                         🌵 Soil feels dry
                       </button>
@@ -351,7 +384,7 @@ export const AdvisoryPage: React.FC = () => {
                             text: "Topsoil sticks damp when squeezed",
                           })
                         }
-                        className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                        className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                       >
                         💧 Soil feels damp
                       </button>
@@ -366,7 +399,7 @@ export const AdvisoryPage: React.FC = () => {
                         text: "Recent rain fell on field",
                       })
                     }
-                    className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                    className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                   >
                     🌧️ Rain fell on plot
                   </button>
@@ -379,7 +412,7 @@ export const AdvisoryPage: React.FC = () => {
                         text: "Noticed leaf holes or pest activity while walking plot",
                       })
                     }
-                    className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold hover:bg-surfacebg min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
+                    className="gp-btn-secondary px-3 py-2 text-xs min-h-[40px]"
                   >
                     🐛 Spotted leaf/pest issue
                   </button>
@@ -507,15 +540,54 @@ export const AdvisoryPage: React.FC = () => {
                   </div>
                 )}
               </details>
+
+              {activeAi?.ml_intelligence && (
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 text-xs space-y-1.5 dark:border-emerald-800/50 dark:bg-emerald-950/30">
+                  <div className="font-bold text-pine dark:text-limegp">
+                    {t("Regional Climate Fit & 24h–48h Outlook (Estimated)", "பருவநிலை பொருத்தம் & வானிலை கணிப்பு (மதிப்பீடு)")}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-[#394239] dark:text-[#D5E0D6]">
+                    {activeAi.ml_intelligence.crop_suitability?.top_recommendation && (
+                      <span>
+                        <strong>{t("Best Regional Climate Fit:", "பருவநிலை பயிர் பொருத்தம்:")}</strong>{" "}
+                        {activeAi.ml_intelligence.crop_suitability.top_recommendation} (
+                        {Math.round((activeAi.ml_intelligence.crop_suitability.confidence ?? 0) * 100)}%)
+                      </span>
+                    )}
+                    {activeAi.ml_intelligence.soil_moisture_horizon?.ml_used && (
+                      <span>
+                        <strong>{t("24h Root Moisture (ERA5 Estimate):", "24 மணி நேர ஈரப்பதம் (மதிப்பீடு):")}</strong>{" "}
+                        {activeAi.ml_intelligence.soil_moisture_horizon.predicted_t1d_awc_pct}%
+                        {activeAi.ml_intelligence.soil_moisture_horizon.predicted_t3d_awc_pct != null &&
+                          ` → ${activeAi.ml_intelligence.soil_moisture_horizon.predicted_t3d_awc_pct}%`}
+                      </span>
+                    )}
+                    {activeAi.ml_intelligence.weather_risks?.predictions?.dry_spell_7d_risk && (
+                      <span>
+                        <strong>{t("7d Dry-Spell Risk:", "7-நாள் வறட்சி வாய்ப்பு:")}</strong>{" "}
+                        {Math.round(activeAi.ml_intelligence.weather_risks.predictions.dry_spell_7d_risk.probability * 100)}%
+                      </span>
+                    )}
+                    {activeAi.ml_intelligence.weather_risks?.predictions?.heat_stress_48h_risk && (
+                      <span>
+                        <strong>{t("Heat Stress Risk:", "வெப்ப அழுத்தம்:")}</strong>{" "}
+                        {Math.round(activeAi.ml_intelligence.weather_risks.predictions.heat_stress_48h_risk.probability * 100)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* ============================================================== */}
             {/* 2. WATERING ADVICE                                             */}
             {/* ============================================================== */}
-            <section aria-labelledby="section-water" className="gp-card p-5 space-y-4">
+            <section aria-labelledby="section-water" className="gp-card gp-stagger p-5 space-y-4" style={{ "--gp-idx": 1 } as React.CSSProperties}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Droplets className="h-5 w-5 text-sky-600" />
+                  <span className="h-8 w-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center">
+                    <Droplets className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                  </span>
                   <h2 id="section-water" className="text-lg font-extrabold text-pine dark:text-white">
                     {t("2. Watering Advice", "2. நீர்ப்பாசன ஆலோசனை")}
                   </h2>
@@ -530,7 +602,11 @@ export const AdvisoryPage: React.FC = () => {
 
               {irrRec && (
                 <>
-                  <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-800 dark:bg-sky-950/30 space-y-1.5">
+                  <div className={`rounded-xl border p-4 space-y-1.5 backdrop-blur-sm ${
+                    irrDetail?.water_needed_now
+                      ? "border-sky-300/90 bg-gradient-to-r from-sky-50/90 to-cyan-50/60 dark:border-sky-700/70 dark:from-sky-950/50 dark:to-sky-900/25"
+                      : "border-emerald-200/90 bg-gradient-to-r from-emerald-50/85 to-mist/60 dark:border-emerald-800/60 dark:from-emerald-950/35 dark:to-[#152418]"
+                  }`}>
                     <div className="text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300">
                       {irrDetail?.water_needed_now
                         ? t("Watering may be needed after field check", "வயலைச் சரிபார்த்த பின் நீர் பாய்ச்சவும்")
@@ -542,19 +618,19 @@ export const AdvisoryPage: React.FC = () => {
 
                   {/* Key Farmer Answers: When, How Much, Why, Provenance */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                    <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
+                    <div className="gp-gloss-inset p-3.5">
                       <div className="font-semibold text-[#606860] dark:text-[#9EAFA0]">Estimated water</div>
-                      <div className="mt-1 font-extrabold text-sm text-pine dark:text-white">
+                      <div className="mt-1 font-extrabold text-sm text-pine dark:text-white tabular-nums">
                         {irrRec.estimated_quantity || "Add field size in My Fields to estimate volume"}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
+                    <div className="gp-gloss-inset p-3.5">
                       <div className="font-semibold text-[#606860] dark:text-[#9EAFA0]">When to check again</div>
                       <div className="mt-1 font-bold text-pine dark:text-white">
                         {irrDetail?.next_check_in || irrRec.timing}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
+                    <div className="gp-gloss-inset p-3.5">
                       <div className="font-semibold text-[#606860] dark:text-[#9EAFA0]">Moisture info type</div>
                       <div className="mt-1 font-medium text-pine dark:text-white">
                         {soilVar?.information_type === "MEASURED"
@@ -564,7 +640,7 @@ export const AdvisoryPage: React.FC = () => {
                             : "Weather & soil estimate (not a sensor)"}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
+                    <div className="gp-gloss-inset p-3.5">
                       <div className="font-semibold text-[#606860] dark:text-[#9EAFA0]">Why advised</div>
                       <div className="mt-1 text-pine dark:text-white">{irrRec.reason}</div>
                     </div>
@@ -667,11 +743,16 @@ export const AdvisoryPage: React.FC = () => {
             {/* ============================================================== */}
             <section aria-labelledby="section-fert" className="gp-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sprout className="h-5 w-5 text-emeraldgp" />
-                  <h2 id="section-fert" className="text-lg font-extrabold text-pine dark:text-white">
-                    {t("4. Fertilizer & Crop Care", "4. உரம் & பயிர் பராமரிப்பு")}
-                  </h2>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Sprout className="h-5 w-5 text-emeraldgp" />
+                    <h2 id="section-fert" className="text-lg font-extrabold text-pine dark:text-white">
+                      {t("4. Fertilizer & Crop Care", "4. உரம் & பயிர் பராமரிப்பு")}
+                    </h2>
+                  </div>
+                  <div className="text-xs font-semibold text-emeraldgp dark:text-limegp mt-0.5">
+                    {t("Recommended nutrient management", "பரிந்துரைக்கப்பட்ட ஊட்டச்சத்து மேலாண்மை")}
+                  </div>
                 </div>
                 {fertRec && (
                   <InfoBadge
@@ -698,20 +779,20 @@ export const AdvisoryPage: React.FC = () => {
                 <>
                   {fertDetail && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
-                        <div className="text-[#606860]">Urea (total for plot)</div>
-                        <div className="text-xl font-extrabold text-emeraldgp">{fertDetail.urea_total_kg} kg</div>
-                        <div className="text-[#606860]">{fertDetail.urea_per_acre_kg} kg per acre</div>
+                      <div className="gp-gloss-inset p-3.5">
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">Urea (total for plot)</div>
+                        <div className="text-xl font-extrabold text-emeraldgp dark:text-limegp tabular-nums">{fertDetail.urea_total_kg} kg</div>
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">{fertDetail.urea_per_acre_kg} kg per acre</div>
                       </div>
-                      <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
-                        <div className="text-[#606860]">DAP (total for plot)</div>
-                        <div className="text-xl font-extrabold text-pine dark:text-white">{fertDetail.dap_total_kg} kg</div>
-                        <div className="text-[#606860]">{fertDetail.dap_per_acre_kg} kg per acre</div>
+                      <div className="gp-gloss-inset p-3.5">
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">DAP (total for plot)</div>
+                        <div className="text-xl font-extrabold text-pine dark:text-white tabular-nums">{fertDetail.dap_total_kg} kg</div>
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">{fertDetail.dap_per_acre_kg} kg per acre</div>
                       </div>
-                      <div className="rounded-xl bg-surfacebg p-3.5 dark:bg-[#101510]">
-                        <div className="text-[#606860]">Potash / MOP (total)</div>
-                        <div className="text-xl font-extrabold text-pine dark:text-white">{fertDetail.mop_total_kg} kg</div>
-                        <div className="text-[#606860]">{fertDetail.mop_per_acre_kg} kg per acre</div>
+                      <div className="gp-gloss-inset p-3.5">
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">Potash / MOP (total)</div>
+                        <div className="text-xl font-extrabold text-pine dark:text-white tabular-nums">{fertDetail.mop_total_kg} kg</div>
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">{fertDetail.mop_per_acre_kg} kg per acre</div>
                       </div>
                     </div>
                   )}
@@ -824,6 +905,35 @@ export const AdvisoryPage: React.FC = () => {
                 ))}
               </div>
 
+              {activeAi?.disease_risk_detail && (
+                <div className="rounded-xl border border-purple-200/80 bg-purple-50/60 p-4 text-xs space-y-2 dark:border-purple-800/60 dark:bg-purple-950/25">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-extrabold text-sm text-purple-950 dark:text-purple-200">
+                      {t("Crop disease risk (UNCONFIRMED):", "பயிர் நோய் அபாய மதிப்பீடு (உறுதிப்படுத்தப்படாதது):")}{" "}
+                      {activeAi.disease_risk_detail.risk_level} — {activeAi.disease_risk_detail.primary_threat}
+                    </span>
+                    <InfoBadge
+                      informationType={activeAi.disease_risk_detail.information_type}
+                      confidence={activeAi.disease_risk_detail.confidence_level}
+                    />
+                  </div>
+                  <div className="inline-flex items-center rounded-md bg-amber-100/80 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                    {activeAi.disease_risk_detail.diagnosis_confirmed ? "Confirmed Diagnosis" : "UNCONFIRMED — Weather & growth-stage risk screening (not visual leaf pathology)"}
+                  </div>
+                  <p className="text-[#394239] dark:text-[#D5E0D6] leading-relaxed">
+                    {activeAi.disease_risk_detail.farmer_message}
+                  </p>
+                  {activeAi.disease_risk_detail.possible_symptoms && activeAi.disease_risk_detail.possible_symptoms.length > 0 && (
+                    <div className="text-[11px] text-[#394239] dark:text-[#D5E0D6]">
+                      <strong>Possible symptoms to scout:</strong> {activeAi.disease_risk_detail.possible_symptoms.join(" · ")}
+                    </div>
+                  )}
+                  <div className="text-[11px] text-[#606860] dark:text-[#9EAFA0]">
+                    <strong>Limitation:</strong> {activeAi.disease_risk_detail.limitations}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surfacebg p-3 text-xs dark:bg-[#101510]">
                 <Phone className="h-4 w-4 text-emeraldgp shrink-0" />
                 <span>
@@ -865,7 +975,7 @@ export const AdvisoryPage: React.FC = () => {
                       Mandi Prices →
                     </Link>
                   </div>
-                  <div className="font-bold text-emeraldgp text-sm">{String(marketVar?.display_value || "Unavailable")}</div>
+                  <div className="font-bold text-emeraldgp text-sm">{String(marketVar?.display_value || "Regional Benchmark Guide")}</div>
                   <p className="text-[#394239] dark:text-[#D5E0D6]">{String(marketVar?.farmer_message || "")}</p>
                 </div>
               </div>

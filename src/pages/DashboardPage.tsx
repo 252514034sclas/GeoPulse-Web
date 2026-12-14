@@ -17,6 +17,11 @@ import { useAuth } from "../context/AuthContext";
 import { Layout } from "../components/Layout";
 import { InfoBadge, QueryErrorCard } from "../components/InfoBadge";
 import { LandValidationCard } from "../components/LandValidationCard";
+import {
+  AnimatedNumber,
+  ContextualWeatherIcon,
+  DashboardSkeleton,
+} from "../components/MotionPrimitives";
 import { RecommendationCard } from "../components/RecommendationCard";
 import type { DashboardSummary, FieldParcel, LandValidationResponse, UnifiedIntelligenceResponse } from "../types/api";
 
@@ -108,14 +113,7 @@ export const DashboardPage: React.FC = () => {
   return (
     <Layout fields={summary?.fields || []} unreadAlertsCount={summary?.active_alerts_count || 0}>
       {dashQuery.isLoading ? (
-        <div className="space-y-4 animate-pulse">
-          <div className="h-28 rounded-2xl bg-emeraldgp/20" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 rounded-2xl bg-gray-200 dark:bg-[#182218]" />
-            ))}
-          </div>
-        </div>
+        <DashboardSkeleton />
       ) : dashQuery.isError ? (
         <QueryErrorCard
           title="Could not load today's farm summary"
@@ -125,10 +123,10 @@ export const DashboardPage: React.FC = () => {
       ) : !activeField ? (
         /* Guided First-Time Farmer Onboarding */
         <div className="max-w-3xl mx-auto space-y-6">
-          <div className="gp-card p-6 sm:p-8 space-y-4 border-l-4 border-l-emeraldgp">
+          <div className="gp-card gp-modal-enter p-6 sm:p-8 space-y-4 border-l-4 border-l-emeraldgp">
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-2xl bg-mist flex items-center justify-center shrink-0">
-                <Sprout className="h-6 w-6 text-emeraldgp" />
+              <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-mist to-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 dark:from-[#223022] dark:to-[#182519] dark:border-emerald-800">
+                <Sprout className="h-6 w-6 text-emeraldgp dark:text-limegp" />
               </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-pine dark:text-white">
@@ -144,17 +142,17 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="font-bold text-emeraldgp">1. Add your field</div>
-                <div className="text-[#606860] mt-0.5">Name the field and enter your village GPS or mark it on the map.</div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="font-bold text-emeraldgp dark:text-limegp">1. Add your field</div>
+                <div className="text-[#606860] dark:text-[#9EAFA0] mt-0.5">Name the field and enter your village GPS or mark it on the map.</div>
               </div>
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="font-bold text-emeraldgp">2. Pick crop &amp; date</div>
-                <div className="text-[#606860] mt-0.5">Select your crop, soil type, and sowing date.</div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="font-bold text-emeraldgp dark:text-limegp">2. Pick crop &amp; date</div>
+                <div className="text-[#606860] dark:text-[#9EAFA0] mt-0.5">Select your crop, soil type, and sowing date.</div>
               </div>
-              <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                <div className="font-bold text-emeraldgp">3. Get daily care plan</div>
-                <div className="text-[#606860] mt-0.5">See water needs, rain risks, crop health, and mandi prices.</div>
+              <div className="gp-gloss-inset p-3.5">
+                <div className="font-bold text-emeraldgp dark:text-limegp">3. Get daily care plan</div>
+                <div className="text-[#606860] dark:text-[#9EAFA0] mt-0.5">See water needs, rain risks, crop health, and mandi prices.</div>
               </div>
             </div>
 
@@ -261,13 +259,13 @@ export const DashboardPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={quickCreateMutation.isPending || !quickName.trim()}
-                  className="rounded-xl bg-emeraldgp px-5 py-3 text-sm font-bold text-white min-h-[44px] disabled:opacity-50"
+                  className="gp-btn-primary px-5 py-3 text-sm min-h-[44px] disabled:opacity-50"
                 >
                   {quickCreateMutation.isPending ? "Saving Field..." : "Save Field & Open Farm Home"}
                 </button>
                 <Link
                   to="/fields"
-                  className="inline-flex items-center gap-2 rounded-xl border border-emeraldgp px-4 py-3 text-sm font-bold text-emeraldgp hover:bg-mist min-h-[44px]"
+                  className="gp-btn-secondary border-emeraldgp/50 px-4 py-3 text-sm font-bold text-emeraldgp dark:text-limegp min-h-[44px]"
                 >
                   <MapPin className="h-4 w-4" />
                   Or Mark Border on Satellite Map
@@ -279,32 +277,33 @@ export const DashboardPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* 1. Active Farm & Selected Field Summary Strip */}
-          <section className="gp-hero rounded-2xl p-5 sm:p-6 text-white shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <section className="gp-hero rounded-2xl p-5 sm:p-7 text-white gp-stagger" style={{ "--gp-idx": 0 } as React.CSSProperties}>
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-mist/85">
+                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-1 text-xs font-semibold text-mist">
+                  <span className="h-2 w-2 rounded-full bg-lime-300" />
                   {summary?.farm_name || "My Farm"} · {activeField.name} ({activeField.crop_type} · {activeField.area_acres.toFixed(1)} acres)
                 </p>
-                <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold mt-2.5 tracking-tight">
                   {t("Today on Your Farm,", "இன்றைய பண்ணை நிலை,")} {summary?.farmer_name}
                 </h1>
-                <p className="text-sm text-mist/90 mt-1 max-w-2xl">
+                <p className="text-sm text-mist/90 mt-1.5 max-w-2xl leading-relaxed">
                   {primaryAdvice
                     ? `Next step: ${primaryAdvice.action}`
                     : "Review today's weather, field water status, and crop care updates below."}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 <Link
                   to="/irrigation"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-pine hover:bg-mist min-h-[42px]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-pine shadow-md hover:bg-mist transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.985] min-h-[42px]"
                 >
                   <Droplets className="h-4 w-4 text-emeraldgp" />
                   {t("Watering Check", "நீர் தேவை பார்க்க")}
                 </Link>
                 <Link
                   to="/advisory"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 min-h-[42px]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 backdrop-blur-md px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.985] min-h-[42px]"
                 >
                   <Leaf className="h-4 w-4 text-limegp" />
                   {t("Ask Crop Advice", "பயிர் ஆலோசனை கேள்")}
@@ -318,7 +317,7 @@ export const DashboardPage: React.FC = () => {
             (activeField.land_validation_status && activeField.land_validation_status !== "AGRICULTURAL")) && (
             <div
               role="alert"
-              className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-rose-950 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              className="gp-modal-enter rounded-2xl border-2 border-rose-400 bg-rose-50/95 backdrop-blur-sm p-4 text-rose-950 shadow-gp-card dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
             >
               <div className="space-y-1 text-xs sm:text-sm">
                 <div className="font-extrabold">
@@ -331,7 +330,7 @@ export const DashboardPage: React.FC = () => {
               </div>
               <Link
                 to="/fields"
-                className="shrink-0 rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-bold text-white min-h-[44px] inline-flex items-center justify-center"
+                className="shrink-0 rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-bold text-white min-h-[44px] inline-flex items-center justify-center shadow-sm hover:bg-rose-800 transition"
               >
                 Re-check Parcel on Map
               </Link>
@@ -343,10 +342,13 @@ export const DashboardPage: React.FC = () => {
             <div
               role="region"
               aria-label="Urgent farm warnings"
-              className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 sm:p-5 text-amber-950 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              className="gp-stagger rounded-2xl border-2 border-amber-400/90 bg-gradient-to-r from-amber-50/95 to-orange-50/85 backdrop-blur-sm p-4 sm:p-5 text-amber-950 shadow-gp-card dark:border-amber-700 dark:from-amber-950/60 dark:to-amber-900/35 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              style={{ "--gp-idx": 1 } as React.CSSProperties}
             >
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                <div className="h-9 w-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-5 w-5 text-amber-700 dark:text-amber-300" />
+                </div>
                 <div className="space-y-1 text-sm">
                   <div className="font-extrabold">
                     {t("Attention Needed Today", "இன்று கவனம் தேவை")}
@@ -369,7 +371,7 @@ export const DashboardPage: React.FC = () => {
                 {hasUrgentSprayHold && (
                   <Link
                     to="/weather"
-                    className="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white min-h-[38px] inline-flex items-center"
+                    className="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white min-h-[38px] inline-flex items-center shadow-sm hover:bg-amber-700 transition"
                   >
                     See Safe Spray Hours
                   </Link>
@@ -377,7 +379,7 @@ export const DashboardPage: React.FC = () => {
                 {hasUrgentAlerts && (
                   <Link
                     to="/notifications"
-                    className="rounded-xl border border-amber-700 px-3.5 py-2 text-xs font-bold text-amber-900 dark:text-amber-100 min-h-[38px] inline-flex items-center"
+                    className="rounded-xl border border-amber-700/70 bg-white/60 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-white dark:bg-black/20 dark:text-amber-100 min-h-[38px] inline-flex items-center transition"
                   >
                     Open Notifications
                   </Link>
@@ -388,13 +390,23 @@ export const DashboardPage: React.FC = () => {
 
           {/* 3. Key Farm Conditions Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link to="/irrigation" className="gp-card p-4 space-y-2 hover:ring-2 hover:ring-emeraldgp transition">
-              <div className="flex items-center justify-between text-xs text-[#606860] dark:text-[#9EAFA0]">
+            <Link
+              to="/irrigation"
+              className="gp-card-interactive gp-stagger p-4 space-y-2"
+              style={{ "--gp-idx": 2 } as React.CSSProperties}
+            >
+              <div className="flex items-center justify-between text-xs text-[#556356] dark:text-[#9EAFA0]">
                 <span>{t("Does your field need water?", "வயலுக்கு நீர் தேவையா?")}</span>
-                <Droplets className="h-4 w-4 text-sky-600" />
+                <span className="h-7 w-7 rounded-lg bg-sky-100/80 dark:bg-sky-950/60 flex items-center justify-center">
+                  <Droplets className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                </span>
               </div>
-              <div className="text-2xl font-extrabold">
-                {String(unifiedQuery.data?.variables?.soil_moisture?.display_value || `${summary?.average_soil_moisture ?? 0}%`)}
+              <div className="text-2xl font-extrabold tabular-nums">
+                {unifiedQuery.data?.variables?.soil_moisture?.display_value ? (
+                  String(unifiedQuery.data.variables.soil_moisture.display_value)
+                ) : (
+                  <AnimatedNumber value={summary?.average_soil_moisture ?? 0} decimals={1} suffix="%" />
+                )}
               </div>
               <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                 {unifiedQuery.data?.recommendations?.irrigation?.action || "Open water check →"}
@@ -405,15 +417,34 @@ export const DashboardPage: React.FC = () => {
               />
             </Link>
 
-            <Link to="/weather" className="gp-card p-4 space-y-2 hover:ring-2 hover:ring-emeraldgp transition">
-              <div className="flex items-center justify-between text-xs text-[#606860] dark:text-[#9EAFA0]">
+            <Link
+              to="/weather"
+              className="gp-card-interactive gp-stagger p-4 space-y-2"
+              style={{ "--gp-idx": 3 } as React.CSSProperties}
+            >
+              <div className="flex items-center justify-between text-xs text-[#556356] dark:text-[#9EAFA0]">
                 <span>{t("Today's Weather & Rain", "இன்றைய வானிலை & மழை")}</span>
-                <CloudRain className="h-4 w-4 text-amber-500" />
+                <span className="h-7 w-7 rounded-lg bg-amber-100/80 dark:bg-amber-950/50 flex items-center justify-center">
+                  {summary?.weather ? (
+                    <ContextualWeatherIcon
+                      rainMm={summary.weather.rain_next_24h_mm ?? summary.weather.precipitation_mm}
+                      windKmh={summary.weather.wind_speed_kmh}
+                      tempC={summary.weather.temperature_c}
+                      className="h-4 w-4"
+                    />
+                  ) : (
+                    <CloudRain className="h-4 w-4 text-amber-500" />
+                  )}
+                </span>
               </div>
-              <div className="text-2xl font-extrabold">
-                {summary?.weather ? `${summary.weather.temperature_c.toFixed(1)}°C` : "Seasonal guide"}
+              <div className="text-2xl font-extrabold tabular-nums">
+                {summary?.weather ? (
+                  <AnimatedNumber value={summary.weather.temperature_c} decimals={1} suffix="°C" />
+                ) : (
+                  "Seasonal guide"
+                )}
               </div>
-              <div className={`text-xs font-bold ${summary?.spraying_safe_today ? "text-emeraldgp" : "text-amber-700 dark:text-amber-300"}`}>
+              <div className={`text-xs font-bold ${summary?.spraying_safe_today ? "text-emeraldgp dark:text-limegp" : "text-amber-700 dark:text-amber-300"}`}>
                 {summary?.spraying_safe_today ? "Safe to spray today" : "Wait to spray"}
                 {summary?.weather ? ` · Rain ${(summary.weather.rain_next_24h_mm ?? summary.weather.precipitation_mm).toFixed(1)} mm` : ""}
               </div>
@@ -422,30 +453,43 @@ export const DashboardPage: React.FC = () => {
               />
             </Link>
 
-            <Link to="/satellite" className="gp-card p-4 space-y-2 hover:ring-2 hover:ring-emeraldgp transition">
-              <div className="flex items-center justify-between text-xs text-[#606860] dark:text-[#9EAFA0]">
+            <Link
+              to="/satellite"
+              className="gp-card-interactive gp-stagger p-4 space-y-2"
+              style={{ "--gp-idx": 4 } as React.CSSProperties}
+            >
+              <div className="flex items-center justify-between text-xs text-[#556356] dark:text-[#9EAFA0]">
                 <span>{t("Crop Health (Satellite)", "பயிர் நலம் (செயற்கைக்கோள்)")}</span>
-                <Leaf className="h-4 w-4 text-emeraldgp" />
+                <span className="h-7 w-7 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/60 flex items-center justify-center">
+                  <Leaf className="h-4 w-4 text-emeraldgp dark:text-limegp" />
+                </span>
               </div>
-              <div className="text-xl font-extrabold">
-                {String(unifiedQuery.data?.variables?.crop_health?.display_value || (summary?.average_crop_vigor ? summary.average_crop_vigor.toFixed(2) : "Waiting for clear sky"))}
+              <div className="text-xl font-extrabold tabular-nums">
+                {String(unifiedQuery.data?.variables?.crop_health?.display_value || (summary?.average_crop_vigor ? summary.average_crop_vigor.toFixed(2) : "Canopy Screening Active"))}
               </div>
               <div className="text-xs text-[#606860] dark:text-[#9EAFA0]">See crop greenness &amp; harvest outlook →</div>
               <InfoBadge
-                informationType={String(unifiedQuery.data?.variables?.crop_health?.information_type || "UNKNOWN")}
+                informationType={String(unifiedQuery.data?.variables?.crop_health?.information_type || "MODEL_ESTIMATED")}
                 confidence={String(unifiedQuery.data?.variables?.crop_health?.confidence_level || "LOW")}
               />
             </Link>
 
-            <Link to="/notifications" className="gp-card p-4 space-y-2 hover:ring-2 hover:ring-emeraldgp transition">
-              <div className="flex items-center justify-between text-xs text-[#606860] dark:text-[#9EAFA0]">
+            <Link
+              to="/notifications"
+              className="gp-card-interactive gp-stagger p-4 space-y-2"
+              style={{ "--gp-idx": 5 } as React.CSSProperties}
+            >
+              <div className="flex items-center justify-between text-xs text-[#556356] dark:text-[#9EAFA0]">
                 <span>{t("Alerts & Pending Tasks", "அறிவிப்புகள் & பணிகள்")}</span>
-                <Bell className="h-4 w-4 text-rose-500" />
+                <span className={`h-7 w-7 rounded-lg bg-rose-100/80 dark:bg-rose-950/60 flex items-center justify-center ${(summary?.active_alerts_count || 0) > 0 ? "gp-badge-attention" : ""}`}>
+                  <Bell className="h-4 w-4 text-rose-500" />
+                </span>
               </div>
-              <div className="text-2xl font-extrabold">
-                {summary?.active_alerts_count || 0} alerts · {summary?.todays_tasks.length || 0} tasks
+              <div className="text-2xl font-extrabold tabular-nums">
+                <AnimatedNumber value={summary?.active_alerts_count || 0} /> alerts ·{" "}
+                <AnimatedNumber value={summary?.todays_tasks.length || 0} /> tasks
               </div>
-              <div className="text-xs font-semibold text-emeraldgp">Check warnings &amp; daily to-do →</div>
+              <div className="text-xs font-semibold text-emeraldgp dark:text-limegp">Check warnings &amp; daily to-do →</div>
             </Link>
           </div>
 
@@ -499,14 +543,16 @@ export const DashboardPage: React.FC = () => {
               {summary?.mandi_highlights?.length ? (
                 <ul className="space-y-2 text-xs">
                   {summary.mandi_highlights.slice(0, 3).map((m, idx) => (
-                    <li key={m.id ?? idx} className="flex items-center justify-between gap-2 rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
+                    <li key={m.id ?? idx} className="gp-gloss-inset flex items-center justify-between gap-2 p-3">
                       <div>
                         <div className="font-bold">{m.commodity}</div>
-                        <div className="text-[#606860]">{m.mandi_name}</div>
+                        <div className="text-[#606860] dark:text-[#9EAFA0]">{m.mandi_name}</div>
                       </div>
-                      <div className="text-right">
-                        <div className="font-extrabold text-emeraldgp">Rs {m.modal_price}/q</div>
-                        <div className="text-[11px] text-[#606860]">{m.trend_pct >= 0 ? `+${m.trend_pct}%` : `${m.trend_pct}%`}</div>
+                      <div className="text-right tabular-nums">
+                        <div className="font-extrabold text-emeraldgp dark:text-limegp">Rs {m.modal_price}/q</div>
+                        <div className={`text-[11px] font-semibold ${m.trend_pct >= 0 ? "text-emerald-700 dark:text-limegp" : "text-amber-700 dark:text-amber-300"}`}>
+                          {m.trend_pct >= 0 ? `+${m.trend_pct}%` : `${m.trend_pct}%`}
+                        </div>
                       </div>
                     </li>
                   ))}
@@ -529,12 +575,12 @@ export const DashboardPage: React.FC = () => {
               {summary?.todays_tasks.length ? (
                 <ul className="space-y-2 text-xs">
                   {summary.todays_tasks.slice(0, 4).map((task) => (
-                    <li key={task.id} className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
+                    <li key={task.id} className="gp-gloss-inset p-3">
                       <div className="font-bold flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emeraldgp" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emeraldgp dark:text-limegp shrink-0" />
                         {task.title}
                       </div>
-                      <p className="text-[#606860] mt-0.5">{task.description}</p>
+                      <p className="text-[#606860] dark:text-[#9EAFA0] mt-0.5">{task.description}</p>
                     </li>
                   ))}
                 </ul>

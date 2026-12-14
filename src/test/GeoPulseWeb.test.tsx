@@ -9,6 +9,11 @@ import { LandValidationCard } from "../components/LandValidationCard";
 import { FieldMapLibre } from "../components/FieldMapLibre";
 import { RecommendationCard } from "../components/RecommendationCard";
 import { Layout } from "../components/Layout";
+import {
+  AnimatedNumber,
+  ContextualWeatherIcon,
+  CropArtBanner,
+} from "../components/MotionPrimitives";
 import { ForgotPasswordPage, LoginPage } from "../pages/AuthPages";
 import { DashboardPage } from "../pages/DashboardPage";
 import { AdvisoryPage } from "../pages/AdvisoryPage";
@@ -975,5 +980,158 @@ describe("GeoPulse Web Farmer-First Redesign Verification", () => {
     await waitFor(() => {
       expect(screen.getByText(/Field size is missing — fertilizer quantities are withheld for safety/)).toBeInTheDocument();
     });
+  });
+
+  it("displays visible error feedback if Quick Field Check-In fails instead of failing silently", async () => {
+    setStoredToken("valid-jwt");
+    vi.spyOn(apiClient, "get").mockImplementation(async (url: string) => {
+      if (url === "/api/v1/fields") {
+        return {
+          data: [{ id: 10, name: "Paddy West", crop_type: "Paddy (Rice)", soil_type: "Loam", area_acres: 2.0, status: "Active", latitude: 10.8, longitude: 79.1 }],
+        } as never;
+      }
+      if (url.includes("/intelligence/unified/")) {
+        return { data: { status: "SUCCESS", recommendations: {}, variables: {} } } as never;
+      }
+      if (url.includes("/knowledge/crop-advisory")) {
+        return {
+          data: {
+            crop: "Paddy (Rice)",
+            is_exact_crop_match: true,
+            recommended_varieties: [],
+            variety_profiles: [],
+            seed_rate_kg_ha: 60,
+            sowing_windows: {},
+            fertilizer_schedule: { total_n: 120, total_p: 60, total_k: 60, split_schedule: "", plain_farmer_schedule: [] },
+            critical_watering_stages: [],
+            pest_and_disease_ipm: [],
+            government_helpline: "1800-180-1551",
+            official_source: "TNAU",
+          },
+        } as never;
+      }
+      return { data: [] } as never;
+    });
+    vi.spyOn(apiClient, "post").mockRejectedValueOnce({
+      response: { data: { detail: "Backend check-in unavailable" } },
+    });
+
+    renderWithProviders(<AdvisoryPage />, "/advisory");
+    const rainBtn = await screen.findByText(/Rain fell on plot/);
+    fireEvent.click(rainBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Backend check-in unavailable");
+    });
+  });
+
+  it("renders glossy motion primitives immediately under prefers-reduced-motion and renders CropArtBanner", () => {
+    const matchSpy = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    vi.stubGlobal("matchMedia", matchSpy);
+
+    render(
+      <div>
+        <AnimatedNumber value={31.4} decimals={1} suffix="°C" />
+        <ContextualWeatherIcon rainMm={5} windKmh={10} tempC={26} />
+        <CropArtBanner cropType="Paddy (Rice)" areaAcres={2.5} selected />
+      </div>
+    );
+
+    expect(screen.getByText("31.4°C")).toBeInTheDocument();
+    expect(screen.getByText("Wetland Paddy")).toBeInTheDocument();
+    expect(screen.getByText("2.50 ac")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders canopy screening and disease risk screening cleanly without dead-end unavailable cards", async () => {
+    localStorage.setItem("geopulse_token", "tok-test");
+    vi.spyOn(apiClient, "get").mockImplementation(async (url: string) => {
+      if (url === "/api/v1/auth/me") {
+        return {
+          data: {
+            id: 1,
+            email: "a@geopulse.test",
+            full_name: "Farmer Zero",
+            farm_name: "Cauvery Zero",
+            total_area_ha: 1.5,
+            preferred_language: "en",
+            theme_preference: "LIGHT",
+            created_at: "2026-12-04T08:00:00Z",
+          },
+        } as never;
+      }
+      if (url === "/api/v1/fields") {
+        return {
+          data: [{ id: 10, name: "Paddy West", crop_type: "Paddy (Rice)", soil_type: "Loam", area_acres: 2.0, status: "Active", latitude: 10.8, longitude: 79.1 }],
+        } as never;
+      }
+      if (url.includes("/intelligence/unified/")) {
+        return {
+          data: {
+            status: "SUCCESS",
+            recommendations: {},
+            variables: {
+              crop_health: {
+                display_value: "Favorable Canopy Conditions (Vegetative)",
+                information_type: "MODEL_ESTIMATED",
+                confidence_level: "LOW",
+                farmer_message: "Clouds occluded satellite passes; growth-stage hydrology healthy.",
+              },
+              market: {
+                display_value: "Rs 2350/q",
+                information_type: "HISTORICAL",
+                confidence_level: "MODERATE",
+                farmer_message: "Comparable regional MSP / APMC guide active.",
+              },
+            },
+            disease_risk_detail: {
+              risk_level: "MODERATE",
+              risk_score: 0.45,
+              primary_threat: "Rice Blast & Sheath Blight",
+              growth_stage: "vegetative",
+              information_type: "RULE_BASED_SCREENING",
+              confidence_level: "MODERATE",
+              source: "ICAR/TNAU Pest-Weather Rules",
+              limitations: "Weather & stage screening only — inspect leaves in person.",
+              farmer_message: "MODERATE screening risk for Paddy: watch for Rice Blast.",
+            },
+          },
+        } as never;
+      }
+      if (url.includes("/knowledge/crop-advisory")) {
+        return {
+          data: {
+            crop: "Paddy (Rice)",
+            is_exact_crop_match: true,
+            recommended_varieties: [],
+            variety_profiles: [],
+            seed_rate_kg_ha: 60,
+            sowing_windows: {},
+            fertilizer_schedule: { total_n: 120, total_p: 60, total_k: 60, split_schedule: "", plain_farmer_schedule: [] },
+            critical_watering_stages: [],
+            pest_and_disease_ipm: [],
+            government_helpline: "1800-180-1551",
+            official_source: "TNAU",
+          },
+        } as never;
+      }
+      return { data: [] } as never;
+    });
+
+    renderWithProviders(<AdvisoryPage />, "/advisory");
+    await waitFor(() => {
+      expect(screen.getByText(/Favorable Canopy Outlook/)).toBeInTheDocument();
+      expect(screen.getByText(/Rice Blast & Sheath Blight/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Waiting for clear sky view|Unavailable/i)).not.toBeInTheDocument();
   });
 });

@@ -274,15 +274,15 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
   return (
     <div className="space-y-2">
       {/* Touch-Friendly Map Toolbar Outside Map Canvas (never covers map area on small phones) */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl gp-glass-panel p-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setBasemap("satellite")}
-            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border ${
+            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border transition-all duration-150 ${
               basemap === "satellite"
-                ? "bg-emeraldgp text-white border-emeraldgp"
-                : "bg-white text-pine border-surfaceborder dark:bg-[#182218] dark:text-white dark:border-[#2B3D2B]"
+                ? "bg-emeraldgp gp-btn-primary border-emeraldgp shadow-gp-glow"
+                : "gp-btn-secondary text-pine dark:text-white"
             }`}
           >
             Satellite View
@@ -290,10 +290,10 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
           <button
             type="button"
             onClick={() => setBasemap("hybrid")}
-            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border ${
+            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border transition-all duration-150 ${
               basemap === "hybrid"
-                ? "bg-emeraldgp text-white border-emeraldgp"
-                : "bg-white text-pine border-surfaceborder dark:bg-[#182218] dark:text-white dark:border-[#2B3D2B]"
+                ? "bg-emeraldgp gp-btn-primary border-emeraldgp shadow-gp-glow"
+                : "gp-btn-secondary text-pine dark:text-white"
             }`}
           >
             Hybrid
@@ -301,10 +301,10 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
           <button
             type="button"
             onClick={() => setBasemap("osm")}
-            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border ${
+            className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border transition-all duration-150 ${
               basemap === "osm"
-                ? "bg-emeraldgp text-white border-emeraldgp"
-                : "bg-white text-pine border-surfaceborder dark:bg-[#182218] dark:text-white dark:border-[#2B3D2B]"
+                ? "bg-emeraldgp gp-btn-primary border-emeraldgp shadow-gp-glow"
+                : "gp-btn-secondary text-pine dark:text-white"
             }`}
           >
             Road Map
@@ -313,10 +313,10 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
             <button
               type="button"
               onClick={() => setTapToMarkEnabled((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] border transition-all duration-150 active:scale-[0.98] ${
                 tapToMarkEnabled
-                  ? "bg-amber-500 text-pine border-amber-500"
-                  : "bg-white text-pine border-emeraldgp dark:bg-[#182218] dark:text-white"
+                  ? "bg-amber-400 text-pine border-amber-400 shadow-sm"
+                  : "gp-btn-secondary text-pine border-emeraldgp dark:text-white"
               }`}
             >
               {tapToMarkEnabled ? <Crosshair className="h-3.5 w-3.5" /> : <Hand className="h-3.5 w-3.5" />}
@@ -332,7 +332,7 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
             type="button"
             aria-label="Zoom in map"
             onClick={zoomIn}
-            className="rounded-xl border border-surfaceborder bg-white p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center dark:border-[#2B3D2B] dark:bg-[#182218]"
+            className="gp-btn-secondary p-2.5 min-h-[40px] min-w-[40px]"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -340,7 +340,7 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
             type="button"
             aria-label="Zoom out map"
             onClick={zoomOut}
-            className="rounded-xl border border-surfaceborder bg-white p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center dark:border-[#2B3D2B] dark:bg-[#182218]"
+            className="gp-btn-secondary p-2.5 min-h-[40px] min-w-[40px]"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -348,7 +348,7 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
             type="button"
             aria-label="Recenter map on field"
             onClick={recenterMap}
-            className="rounded-xl border border-surfaceborder bg-white px-2.5 py-2 min-h-[40px] inline-flex items-center gap-1 text-xs font-semibold dark:border-[#2B3D2B] dark:bg-[#182218]"
+            className="gp-btn-secondary px-2.5 py-2 min-h-[40px] text-xs font-semibold"
           >
             <LocateFixed className="h-4 w-4 text-emeraldgp" />
             <span className="hidden sm:inline">Center</span>
@@ -357,14 +357,14 @@ export const FieldMapLibre: React.FC<FieldMapLibreProps> = ({
       </div>
 
       {drawingMode && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-950 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-100">
+        <div className="gp-modal-enter rounded-xl bg-amber-50/90 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-100">
           {tapToMarkEnabled
             ? "Tap corners around your field to draw its border. Switch to 'Pan & Zoom Only' anytime to move or zoom without adding extra points."
             : "Pan & Zoom mode active: drag or pinch safely to position the map, then tap 'Pan & Zoom Only' to switch back to marking corners."}
         </div>
       )}
 
-      <div className="relative rounded-2xl overflow-hidden border border-surfaceborder dark:border-[#2B3D2B] bg-forest">
+      <div className="relative rounded-2xl overflow-hidden border border-surfaceborder shadow-gp-card dark:border-[#2B3D2B] bg-forest">
         {mapError ? (
           <div className="h-[300px] sm:h-[390px] lg:h-[460px] flex flex-col items-center justify-center p-6 text-center text-white text-sm">
             <p className="font-semibold">{mapError}</p>
