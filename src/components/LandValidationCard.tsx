@@ -108,8 +108,8 @@ export const LandValidationCard: React.FC<Props> = ({
         </div>
         {validation.data_sources_used.length > 0 && (
           <div>
-            Checked: {validation.data_sources_used.join(" · ")}
-            {validation.image_acquisition_date ? ` (Imagery: ${validation.image_acquisition_date})` : ""}
+            Checked: {validation.data_sources_used.map((s) => s.replace(/\s*\(S2[^)]*\)/g, "").trim()).join(" · ")}
+            {validation.image_acquisition_date ? ` (${validation.image_acquisition_date})` : ""}
           </div>
         )}
         {validation.missing_or_unavailable_sources.length > 0 && (

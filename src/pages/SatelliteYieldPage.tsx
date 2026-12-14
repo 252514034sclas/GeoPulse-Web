@@ -143,7 +143,7 @@ export const SatelliteYieldPage: React.FC = () => {
                   <>
                     <div className="flex items-baseline gap-3">
                       <span className="text-2xl font-extrabold text-emeraldgp dark:text-limegp">
-                        {healthQuery.data?.health_status || "Canopy Screening Active (Weather & Stage)"}
+                        {healthQuery.data?.health_status || "Weather-Based Crop Check"}
                       </span>
                     </div>
                     <p className="text-sm text-[#394239] dark:text-[#D5E0D6]">
@@ -153,12 +153,11 @@ export const SatelliteYieldPage: React.FC = () => {
                     <details className="text-xs text-[#606860] dark:text-[#9EAFA0]">
                       <summary className="cursor-pointer font-semibold">How was this greenness view checked?</summary>
                       <p className="mt-1">
-                        Greenness index (NDVI):{" "}
+                        Greenness (NDVI):{" "}
                         {healthQuery.data?.ndvi_value !== null && healthQuery.data?.ndvi_value !== undefined
                           ? healthQuery.data.ndvi_value.toFixed(2)
-                          : "Cloud-screened (no raw pixel fabricated)"}
-                        {" · "}
-                        {healthQuery.data?.provenance || healthQuery.data?.disclaimer || "Agro-climatic GDD screening"}
+                          : "Clouds blocked clear view (checked from crop stage & weather)"}
+                        {multiQuery.data?.selection_reasoning ? ` · ${multiQuery.data.selection_reasoning}` : ""}
                       </p>
                     </details>
                   </>
@@ -184,27 +183,26 @@ export const SatelliteYieldPage: React.FC = () => {
                     <p className="text-sm text-[#394239] dark:text-[#D5E0D6]">
                       {yieldQuery.data.farmer_message}
                     </p>
-                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0] space-y-1">
-                      <div><strong>Source:</strong> {yieldQuery.data.source}</div>
+                    <div className="text-xs text-[#606860] dark:text-[#9EAFA0] space-y-1.5">
                       {yieldQuery.data.ml_prediction?.ml_used && !yieldQuery.data.ml_prediction.fallback_used && (
                         <div className="text-emerald-700 dark:text-limegp">
-                          <strong>District-Scale Benchmark (Not Field Harvest):</strong> {yieldQuery.data.ml_prediction.reference_district?.dist_name} ({yieldQuery.data.ml_prediction.reference_district?.state_name}) · ±{yieldQuery.data.ml_prediction.conformal_90_halfwidth_t_ha} t/ha expected range
+                          <strong>District Benchmark (Not Field Harvest):</strong> {yieldQuery.data.ml_prediction.reference_district?.dist_name} ({yieldQuery.data.ml_prediction.reference_district?.state_name}) · ±{yieldQuery.data.ml_prediction.conformal_90_halfwidth_t_ha} t/ha expected range
                         </div>
                       )}
                       {yieldQuery.data.caveats.length > 0 && (
                         <div className="text-amber-700 dark:text-amber-300">
-                          <strong>Caveat:</strong> {yieldQuery.data.caveats.join(" ")}
+                          <strong>Note:</strong> {yieldQuery.data.caveats.join(" ")}
                         </div>
                       )}
                       {yieldQuery.data.minimum_info_needed.length > 0 && (
                         <div className="text-sky-700 dark:text-sky-300">
-                          <strong>Needed to refine:</strong> {yieldQuery.data.minimum_info_needed.join(", ")}
+                          <strong>To make this closer to your field:</strong> {yieldQuery.data.minimum_info_needed.join(", ")}
                         </div>
                       )}
                     </div>
                   </>
                 ) : (
-                  <p className="text-sm text-[#606860]">Loading scenario benchmark...</p>
+                  <p className="text-sm text-[#606860]">Loading expected harvest range...</p>
                 )}
               </div>
             </div>
@@ -269,54 +267,18 @@ export const SatelliteYieldPage: React.FC = () => {
               ) : (
                 <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 text-xs text-[#394239] space-y-1.5 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-[#D5E0D6]">
                   <div className="font-bold text-amber-900 dark:text-amber-200">
-                    Canopy Growth Context (Cloud-Obstructed Orbit Fallback)
+                    Crop Growth Update (Cloudy Satellite Pass)
                   </div>
                   <p>
                     {healthQuery.data?.layman_advice ||
-                      "Clouds blocked multi-date optical Sentinel-2 scenes, so GeoPulse is screening canopy vigor from GDD crop stage and soil water balance (no NDVI pixels fabricated)."}
+                      "Clouds covered recent satellite photos, so GeoPulse checked crop growth from your crop stage, weather, and soil water."}
                   </p>
                   <p className="text-[11px] text-[#606860] dark:text-[#9EAFA0]">
-                    Source: {healthQuery.data?.provenance || "Agro-Climatic GDD & Hydrology Screening"} · Action: Check 5 field spots with Leaf Color Chart before urea top-dressing.
+                    Action: Check leaves across 5 spots in your field before adding urea.
                   </p>
                 </div>
               )}
             </div>
-
-            {multiQuery.data && (
-              <div className="gp-card p-5 space-y-3">
-                <h2 className="font-bold text-base">Satellite Photos Checked for Your Field</h2>
-                <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
-                  {multiQuery.data.selection_reasoning}
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  {(multiQuery.data.candidates_summary || []).map((c, idx) => {
-                    const missionLabel = String(c.mission || c.satellite_mission || c.provider || "Candidate");
-                    const providerLabel = c.provider && c.mission ? ` · ${String(c.provider)}` : "";
-                    const sceneLabel = c.scene_id ? String(c.scene_id) : null;
-                    const dateLabel = c.date ? String(c.date) : null;
-                    const cloudVal = c.cloud_pct ?? c.cloud_cover_pct;
-                    const cloudLabel = cloudVal !== null && cloudVal !== undefined ? `${cloudVal}%` : "N/A";
-                    return (
-                      <div key={idx} className="rounded-xl bg-surfacebg p-3 space-y-1 dark:bg-[#101510]">
-                        <div className="font-bold truncate" title={missionLabel}>
-                          {missionLabel}{providerLabel}
-                        </div>
-                        <div className="text-[#606860] dark:text-[#9EAFA0]">
-                          Status: {String(c.status || c.data_type || "EVALUATED")}
-                          {dateLabel ? ` · Date: ${dateLabel}` : ""}
-                          {` · Cloud: ${cloudLabel}`}
-                        </div>
-                        {sceneLabel && (
-                          <div className="text-[11px] text-[#606860] dark:text-[#9EAFA0] truncate" title={sceneLabel}>
-                            Scene: {sceneLabel}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </>
         )}
       </div>

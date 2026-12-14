@@ -556,7 +556,7 @@ export const AdvisoryPage: React.FC = () => {
                     )}
                     {activeAi.ml_intelligence.soil_moisture_horizon?.ml_used && (
                       <span>
-                        <strong>{t("24h Root Moisture (ERA5 Estimate):", "24 மணி நேர ஈரப்பதம் (மதிப்பீடு):")}</strong>{" "}
+                        <strong>{t("Estimated Soil Moisture:", "மண் ஈரப்பதம் (மதிப்பீடு):")}</strong>{" "}
                         {activeAi.ml_intelligence.soil_moisture_horizon.predicted_t1d_awc_pct}%
                         {activeAi.ml_intelligence.soil_moisture_horizon.predicted_t3d_awc_pct != null &&
                           ` → ${activeAi.ml_intelligence.soil_moisture_horizon.predicted_t3d_awc_pct}%`}
@@ -1019,23 +1019,22 @@ export const AdvisoryPage: React.FC = () => {
                   <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
                     <div className="font-bold text-pine dark:text-white">Water &amp; Soil Method</div>
                     <p className="mt-1">
-                      Uses FAO-56 Penman-Monteith crop stage demand (ETc:{" "}
-                      {irrDetail?.daily_crop_water_demand_mm ?? "-"} mm/day) and NRCS rainfall runoff allowance alongside{" "}
-                      {String(soilVar?.source || "estimated soil water balance")}.
+                      Uses daily crop water demand (
+                      {irrDetail?.daily_crop_water_demand_mm ?? "-"} mm/day), expected rainfall, and soil moisture balance.
                     </p>
                   </div>
                   <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
-                    <div className="font-bold text-pine dark:text-white">Satellite, Yield &amp; Guide Sources</div>
+                    <div className="font-bold text-pine dark:text-white">Crop &amp; Harvest Guide Sources</div>
                     <p className="mt-1">
-                      Vegetation view: {String(cropVar?.display_value || "Pending pass")}.{" "}
-                      Yield benchmark: {String(yieldVar?.display_value || "-")} ({String(yieldVar?.source || "ICAR/TNAU")}).{" "}
-                      Knowledge base: {activeAi?.official_knowledge_source || knowledgeQuery.data?.official_source}.
+                      Crop condition: {String(cropVar?.display_value || "Pending check")}.{" "}
+                      Harvest range: {String(yieldVar?.display_value || "-")}.{" "}
+                      Agronomy guide: {activeAi?.official_knowledge_source || knowledgeQuery.data?.official_source}.
                     </p>
                   </div>
                 </div>
                 {irrRec?.assumptions && irrRec.assumptions.length > 0 && (
                   <div>
-                    <strong>Model assumptions &amp; uncertainty:</strong> {irrRec.assumptions.join(" · ")}
+                    <strong>Notes on this estimate:</strong> {irrRec.assumptions.join(" · ")}
                   </div>
                 )}
                 {activeAi?.ai_advisory?.minimum_info_needed && activeAi.ai_advisory.minimum_info_needed.length > 0 && (

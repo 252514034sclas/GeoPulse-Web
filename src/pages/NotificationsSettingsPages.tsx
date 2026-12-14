@@ -304,14 +304,14 @@ export const NotificationsPage: React.FC = () => {
                       {n.recommended_datetime && <div><strong>Recommended Time:</strong> {n.recommended_datetime}</div>}
                       {n.input_quantity && <div><strong>Input Quantity:</strong> {n.input_quantity}</div>}
                       {n.reason && <div><strong>Reason:</strong> {n.reason}</div>}
-                      {n.source_data_timestamp && <div><strong>Telemetry Timestamp:</strong> {n.source_data_timestamp}</div>}
+                      {n.source_data_timestamp && <div><strong>Checked at:</strong> {n.source_data_timestamp}</div>}
                       {!n.action_needed &&
                         !n.recommended_datetime &&
                         !n.input_quantity &&
                         !n.reason &&
                         !n.source_data_timestamp && (
                           <div className="text-[#606860] dark:text-[#9EAFA0]">
-                            No extra telemetry details recorded for this notice.
+                            No extra details for this notice.
                           </div>
                         )}
                     </div>
@@ -362,7 +362,7 @@ export const SettingsPage: React.FC = () => {
         theme_preference: darkMode ? "DARK" : "LIGHT",
       });
       await refreshProfile();
-      setMsg("Profile preferences saved to backend.");
+      setMsg("Profile preferences saved.");
     } catch (err) {
       setErrMsg(extractApiError(err));
     }
@@ -385,9 +385,9 @@ export const SettingsPage: React.FC = () => {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setMsg(`Downloaded GeoJSON (${res.data.features.length} fields).`);
+      setMsg(`Downloaded field map (${res.data.features.length} fields).`);
     } catch (err) {
-      setErrMsg(extractApiError(err, "GeoJSON download failed."));
+      setErrMsg(extractApiError(err, "Field map download failed."));
     }
   };
 
