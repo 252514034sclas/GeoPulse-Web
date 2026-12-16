@@ -1,0 +1,92 @@
+name: GeoPulse-Web Selenium E2E Suite
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+jobs:
+  selenium-e2e:
+    name: Headless Chrome Selenium E2E (Desktop & Mobile)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout GeoPulse-Web
+        uses: actions/checkout@v5
+
+      - name: Checkout Sibling Backend (GeoPulse) for Live E2E Staging
+        id: checkout_backend
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/GeoPulse
+          path: backend-repo
+          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
+
+      - name: Set up Node.js 22 & Python 3.11
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Google Chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: 'stable'
+          install-chromedriver: true
+          install-dependencies: true
+
+      - name: Install Web & Selenium QA Dependencies
+        run: |
+          npm ci
+          npm run build
+          pip install -r qa/requirements.txt
+
+      - name: Start Staging Backend & Vite Preview Server and Execute Selenium E2E
+        env:
+          SELENIUM_HEADLESS: '1'
+          GEOPULSE_WEB_URL: 'http://127.0.0.1:4173'
+        run: |
+          mkdir -p qa/reports
+          UVICORN_PID=""
+          if [ -d "backend-repo/backend" ]; then
+            pip install -r backend-repo/backend/requirements.txt
+            SEL_SECRET=$(python -c "import secrets; print(secrets.token_hex(32))")
+            export DATABASE_URL="sqlite:////tmp/geopulse_web_selenium.db"
+            export SECRET_KEY="$SEL_SECRET"
+            export PYTHONPATH="$PWD/backend-repo/backend"
+            python -m uvicorn main:app --app-dir backend-repo/backend --host 127.0.0.1 --port 8000 --log-level warning &
+            UVICORN_PID=$!
+          fi
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          WEB_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null && { [ -z "$UVICORN_PID" ] || curl -fsS http://127.0.0.1:8000/health >/dev/null; }; then
+              break
+            fi
+            sleep 1
+          done
+          python -m pytest -c pytest.ini qa/selenium --junitxml=qa/reports/selenium_web_junit.xml --html=qa/reports/selenium_web_report.html --self-contained-html -v
+          STATUS=$?
+          kill $WEB_PID ${UVICORN_PID:-} 2>/dev/null || true
+          exit $STATUS
+
+      - name: Upload Selenium E2E Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-selenium-e2e-reports
+          path: |
+            qa/reports/selenium_web_junit.xml
+            qa/reports/selenium_web_report.html
+          retention-days: 14

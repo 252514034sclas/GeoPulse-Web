@@ -1,0 +1,41 @@
+name: GeoPulse-Web Dependency Vulnerability Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  npm-audit:
+    name: npm Production Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Production Lockfile & Run npm audit
+        run: |
+          mkdir -p qa/reports
+          npm ci --omit=dev
+          npm audit --omit=dev --json > qa/reports/npm_audit_report.json
+          npm audit --omit=dev
+
+      - name: Upload npm Audit Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dependency-audit-report
+          path: qa/reports/npm_audit_report.json
+          retention-days: 30

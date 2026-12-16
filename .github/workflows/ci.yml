@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   web-ci:
@@ -33,8 +34,20 @@ jobs:
       - name: TypeScript Type Check
         run: npm run typecheck
 
-      - name: Run Automated Vitest Suite
-        run: npm test
+      - name: Run Automated Vitest Suite & Export JUnit XML
+        run: |
+          mkdir -p qa/reports
+          npx vitest run --reporter=default --reporter=junit --outputFile=qa/reports/vitest_web_junit.xml
 
       - name: Build Production Bundle
         run: npm run build
+
+      - name: Upload Web CI Test & Build Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-ci-reports
+          path: |
+            qa/reports/vitest_web_junit.xml
+            dist/
+          retention-days: 14

@@ -1,0 +1,80 @@
+name: GeoPulse-Web k6 Load & Performance Suite
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '15 5 * * 0'
+  workflow_dispatch:
+
+jobs:
+  k6-web-load:
+    name: k6 Web Bundle & Health Benchmark
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout GeoPulse-Web
+        uses: actions/checkout@v5
+
+      - name: Checkout Sibling Backend (GeoPulse)
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/GeoPulse
+          path: backend-repo
+          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Build Preview, Start Staging Servers & Run k6
+        env:
+          WEB_URL: 'http://127.0.0.1:4173'
+          BASE_URL: 'http://127.0.0.1:8000'
+        run: |
+          mkdir -p qa/reports
+          npm ci
+          npm run build
+          UVICORN_PID=""
+          if [ -d "backend-repo/backend" ]; then
+            pip install -r backend-repo/backend/requirements.txt
+            K6_SECRET=$(python -c "import secrets; print(secrets.token_hex(32))")
+            export DATABASE_URL="sqlite:////tmp/geopulse_web_k6.db"
+            export SECRET_KEY="$K6_SECRET"
+            export PYTHONPATH="$PWD/backend-repo/backend"
+            python -m uvicorn main:app --app-dir backend-repo/backend --host 127.0.0.1 --port 8000 --log-level warning &
+            UVICORN_PID=$!
+          fi
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          WEB_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null && { [ -z "$UVICORN_PID" ] || curl -fsS http://127.0.0.1:8000/health >/dev/null; }; then
+              break
+            fi
+            sleep 1
+          done
+          k6 run --summary-export=qa/reports/k6_web_summary.json qa/k6/web_load_test.js
+          STATUS=$?
+          kill $WEB_PID ${UVICORN_PID:-} 2>/dev/null || true
+          exit $STATUS
+
+      - name: Upload k6 Web Load Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-k6-load-report
+          path: qa/reports/k6_web_summary.json
+          retention-days: 30

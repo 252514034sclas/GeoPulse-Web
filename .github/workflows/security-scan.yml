@@ -1,0 +1,125 @@
+name: GeoPulse-Web Security & Vulnerability Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '45 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  codeql-web:
+    name: CodeQL SAST (javascript-typescript)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  secrets-and-xss-scan:
+    name: Web Secret Scan & Static Sink Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Scan Web Source for Hardcoded Secrets & Unsafe DOM Sinks
+        run: |
+          mkdir -p qa/reports
+          pip install detect-secrets
+          SCAN_FILES=$(git ls-files | grep -vE '^qa/|\.github/workflows/|package-lock\.json|\.png$|\.jpg$')
+          detect-secrets scan --all-files $SCAN_FILES > qa/reports/web_detect_secrets_raw.json
+          python - <<'PY'
+          import json, pathlib, re
+          raw = json.loads(pathlib.Path("qa/reports/web_detect_secrets_raw.json").read_text())
+          findings = {k: len(v) for k, v in raw.get("results", {}).items() if v}
+          sinks = []
+          for p in pathlib.Path("src").rglob("*.ts*"):
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              if re.search(r"dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\(", txt):
+                  sinks.append(str(p))
+          summary = {"secret_findings": findings, "unsafe_dom_sinks": sinks}
+          pathlib.Path("qa/reports/web_security_summary.json").write_text(json.dumps(summary, indent=2))
+          print(json.dumps(summary, indent=2))
+          assert not findings, f"Secret findings detected: {list(findings.keys())}"
+          assert not sinks, f"Unsafe DOM sinks detected: {sinks}"
+          PY
+
+      - name: Upload Web Security Summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-security-summary
+          path: qa/reports/web_security_summary.json
+          retention-days: 30
+
+  owasp-zap-web-baseline:
+    name: OWASP ZAP Baseline Web Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build & Serve GeoPulse-Web Preview
+        run: |
+          npm ci
+          npm run build
+          npx vite preview --host 0.0.0.0 --port 4173 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Run OWASP ZAP Baseline Against Web UI
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: 'http://127.0.0.1:4173/'
+          rules_file_name: 'qa/zap-rules.tsv'
+          cmd_options: '-I'
+          allow_issue_writing: false
+
+      - name: Upload OWASP ZAP Web Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-web-report
+          path: |
+            report_html.html
+            report_md.md
+            report_json.json
+          if-no-files-found: ignore
+          retention-days: 30
