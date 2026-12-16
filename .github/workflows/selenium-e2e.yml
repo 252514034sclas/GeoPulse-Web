@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: ${{ github.repository_owner }}/GeoPulse
+          ref: feature/latest-project-updates
           path: backend-repo
           token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
 
@@ -39,7 +40,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Google Chrome
+      - name: Install Google Chrome & Matching ChromeDriver
+        id: setup-chrome
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 'stable'
@@ -56,6 +58,8 @@ jobs:
         env:
           SELENIUM_HEADLESS: '1'
           GEOPULSE_WEB_URL: 'http://127.0.0.1:4173'
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          CHROMEDRIVER_PATH: ${{ steps.setup-chrome.outputs.chromedriver-path }}
         run: |
           mkdir -p qa/reports
           UVICORN_PID=""

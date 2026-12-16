@@ -10,6 +10,7 @@ import pytest
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -27,7 +28,12 @@ def _build_driver(width: int = 1440, height: int = 900) -> webdriver.Chrome:
     opts.add_argument("--disable-gpu")
     opts.add_argument(f"--window-size={width},{height}")
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
-    driver = webdriver.Chrome(options=opts)
+    chrome_path = os.getenv("CHROME_PATH", "").strip()
+    if chrome_path:
+        opts.binary_location = chrome_path
+    chromedriver_path = os.getenv("CHROMEDRIVER_PATH", "").strip()
+    service = Service(executable_path=chromedriver_path) if chromedriver_path else Service()
+    driver = webdriver.Chrome(service=service, options=opts)
     driver.set_page_load_timeout(30)
     return driver
 
