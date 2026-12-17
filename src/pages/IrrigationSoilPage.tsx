@@ -90,7 +90,10 @@ export const IrrigationSoilPage: React.FC = () => {
           <div>
             <h1 className="text-2xl font-extrabold">{t("Does Your Field Need Water?", "உங்கள் வயலுக்கு நீர் தேவையா?")}</h1>
             <p className="text-sm text-[#606860] dark:text-[#9EAFA0]">
-              Soil wetness, crop water need, and exact irrigation amounts in litres for your active field.
+              {t(
+                "Soil wetness, crop water need, and exact irrigation amounts in litres for your active field.",
+                "உங்கள் வயலுக்கான மண் ஈரப்பதம், பயிர் நீர் தேவை மற்றும் லிட்டரில் பாசன அளவுகள்."
+              )}
             </p>
           </div>
           <select
@@ -99,10 +102,10 @@ export const IrrigationSoilPage: React.FC = () => {
             onChange={(e) => setMethod(e.target.value)}
             className="rounded-xl border border-surfaceborder bg-white px-3 py-2 text-xs font-semibold dark:border-[#2B3D2B] dark:bg-[#182218]"
           >
-            <option value="drip">Drip Irrigation</option>
-            <option value="sprinkler">Sprinkler</option>
-            <option value="pivot">Center Pivot</option>
-            <option value="flood">Basin / Furrow Flood</option>
+            <option value="drip">{t("Drip Irrigation", "சொட்டு நீர் பாசனம்")}</option>
+            <option value="sprinkler">{t("Sprinkler", "தெளிப்பு பாசனம்")}</option>
+            <option value="pivot">{t("Center Pivot", "மைய சுழல் பாசனம்")}</option>
+            <option value="flood">{t("Basin / Furrow Flood", "வாய்க்கால் / பாத்தி பாசனம்")}</option>
           </select>
         </div>
 
@@ -136,8 +139,8 @@ export const IrrigationSoilPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <h2 className="font-bold text-base">
                     {moistureQuery.data?.information_type === "MEASURED"
-                      ? "Measured Root-Zone Soil Moisture"
-                      : "Estimated root-zone moisture"}
+                      ? t("Measured Root-Zone Soil Moisture", "அளவிடப்பட்ட வேர் பகுதி மண் ஈரப்பதம்")
+                      : t("Estimated root-zone moisture", "மதிப்பிடப்பட்ட வேர் பகுதி ஈரப்பதம்")}
                   </h2>
                   {moistureQuery.data && (
                     <InfoBadge
@@ -177,7 +180,7 @@ export const IrrigationSoilPage: React.FC = () => {
 
               {/* Irrigation Volume Summary */}
               <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 1 } as React.CSSProperties}>
-                <h2 className="font-bold text-base">Recommended Water Amount ({method})</h2>
+                <h2 className="font-bold text-base">{t("Recommended Water Amount", "பரிந்துரைக்கப்பட்ட நீர் அளவு")} ({method})</h2>
                 {irrigationQuery.data && (
                   <>
                     <div className="grid grid-cols-2 gap-3 text-sm">
@@ -233,8 +236,8 @@ export const IrrigationSoilPage: React.FC = () => {
 
             {irrigationQuery.data?.recommendation && (
               <RecommendationCard
-                title="Watering Action Plan"
-                fieldLabel={`${activeField.name} (${activeField.crop_type} · ${activeField.area_acres.toFixed(1)} ac)`}
+                title={t("Watering Action Plan", "பாசன செயல் திட்டம்")}
+                fieldLabel={`${activeField.name} (${activeField.crop_type} · ${Number(activeField.area_acres) > 0 ? `${activeField.area_acres.toFixed(1)} ac` : t("area not set", "பரப்பு அமைக்கப்படவில்லை")})`}
                 rec={irrigationQuery.data.recommendation}
               />
             )}
@@ -242,9 +245,12 @@ export const IrrigationSoilPage: React.FC = () => {
             {/* Farmer Field Check Input */}
             <div className="gp-card p-5 space-y-4">
               <div>
-                <h2 className="font-bold text-base">Report What You See on the Field</h2>
+                <h2 className="font-bold text-base">{t("Report What You See on the Field", "வயலில் நீங்கள் காண்பதைப் பதிவு செய்யுங்கள்")}</h2>
                 <p className="text-xs text-[#606860] dark:text-[#9EAFA0]">
-                  If your topsoil looks dry or rain just fell on your plot, record it here so watering advice updates immediately.
+                  {t(
+                    "If your topsoil looks dry or rain just fell on your plot, record it here so watering advice updates immediately.",
+                    "வயல் மேல் மண் காய்ந்திருந்தாலோ அல்லது மழை பெய்திருந்தாலோ இங்கே பதிவிடுங்கள்; பாசன ஆலோசனை உடனடியாக புதுப்பிக்கப்படும்."
+                  )}
                 </p>
               </div>
               {obsMsg && (
@@ -275,14 +281,14 @@ export const IrrigationSoilPage: React.FC = () => {
                   type="number"
                   inputMode="decimal"
                   step="0.1"
-                  placeholder="Numeric value (e.g. 32)"
+                  placeholder={t("Numeric value (e.g. 32)", "எண் மதிப்பு (எ.கா. 32)")}
                   value={obsValue}
                   onChange={(e) => setObsValue(e.target.value)}
                   className="rounded-xl border border-surfaceborder px-3 py-2.5 text-sm dark:border-[#2B3D2B] dark:bg-[#101510]"
                 />
                 <input
                   type="text"
-                  placeholder="Observation note (e.g. Topsoil cracked dry)"
+                  placeholder={t("Observation note (e.g. Topsoil cracked dry)", "கவனிப்புக் குறிப்பு (எ.கா. மேல் மண் காய்ந்துள்ளது)")}
                   value={obsNote}
                   onChange={(e) => setObsNote(e.target.value)}
                   className="rounded-xl border border-surfaceborder px-3 py-2.5 text-sm dark:border-[#2B3D2B] dark:bg-[#101510]"
@@ -292,7 +298,7 @@ export const IrrigationSoilPage: React.FC = () => {
                   disabled={obsMutation.isPending}
                   className="gp-btn-primary px-4 py-2.5 text-sm min-h-[44px]"
                 >
-                  {obsMutation.isPending ? "Saving..." : "Log Observation"}
+                  {obsMutation.isPending ? t("Saving...", "சேமிக்கிறது...") : t("Log Observation", "பதிவு செய்க")}
                 </button>
               </form>
 

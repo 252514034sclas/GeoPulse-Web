@@ -457,14 +457,14 @@ export const AdvisoryPage: React.FC = () => {
                     <input
                       type="text"
                       required
-                      placeholder="What needs doing? (e.g. Check bunds)"
+                      placeholder={t("What needs doing? (e.g. Check bunds)", "என்ன செய்ய வேண்டும்? (எ.கா. வரப்புகளைச் சரிபார்)")}
                       value={taskTitle}
                       onChange={(e) => setTaskTitle(e.target.value)}
                       className="rounded-xl border border-surfaceborder px-3 py-2 text-xs min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
                     />
                     <input
                       type="text"
-                      placeholder="Short note (optional)"
+                      placeholder={t("Short note (optional)", "சிறிய குறிப்பு (விருப்பம்)")}
                       value={taskDesc}
                       onChange={(e) => setTaskDesc(e.target.value)}
                       className="rounded-xl border border-surfaceborder px-3 py-2 text-xs min-h-[40px] dark:border-[#2B3D2B] dark:bg-[#101510]"
@@ -474,7 +474,7 @@ export const AdvisoryPage: React.FC = () => {
                       disabled={addTaskMutation.isPending}
                       className="rounded-xl bg-emeraldgp px-3 py-2 text-xs font-bold text-white min-h-[40px]"
                     >
-                      Save Reminder
+                      {t("Save Reminder", "நினைவூட்டலைச் சேமி")}
                     </button>
                   </form>
                 )}
@@ -523,7 +523,7 @@ export const AdvisoryPage: React.FC = () => {
                     type="text"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="e.g., Should I water paddy today? or Safe to spray tomorrow?"
+                    placeholder={t("e.g., Should I water paddy today? or Safe to spray tomorrow?", "எ.கா., இன்று நெல்லுக்கு நீர் பாய்ச்சலாமா? அல்லது நாளை தெளிக்கலாமா?")}
                     className="flex-1 rounded-xl border border-surfaceborder px-3 py-2 text-sm min-h-[42px] dark:border-[#2B3D2B] dark:bg-[#101510]"
                   />
                   <button
@@ -531,7 +531,7 @@ export const AdvisoryPage: React.FC = () => {
                     disabled={askMutation.isPending || !question.trim()}
                     className="rounded-xl bg-emeraldgp px-4 py-2 text-sm font-bold text-white min-h-[42px]"
                   >
-                    {askMutation.isPending ? "Checking..." : "Check Advice"}
+                    {askMutation.isPending ? t("Checking...", "சரிபார்க்கிறது...") : t("Check Advice", "ஆலோசனை பெறு")}
                   </button>
                 </form>
                 {askMutation.data?.ai_advisory?.answer && (

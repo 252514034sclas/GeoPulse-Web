@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Compass, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiClient, extractApiError, extractLandValidation } from "../api/client";
@@ -11,11 +11,12 @@ import { CropArtBanner } from "../components/MotionPrimitives";
 import type { FieldParcel, GeoJsonFeatureCollection, LandValidationResponse } from "../types/api";
 
 export const FieldsPage: React.FC = () => {
-  const { selectedFieldId, setSelectedFieldId, t } = useAuth();
+  const { user, selectedFieldId, setSelectedFieldId, t } = useAuth();
   const qc = useQueryClient();
 
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawnPoints, setDrawnPoints] = useState<Array<[number, number]>>([]);
+  const [pendingDraft, setPendingDraft] = useState<Array<[number, number]> | null>(null);
   const [newName, setNewName] = useState("");
   const [newCrop, setNewCrop] = useState("Paddy (Rice)");
   const [newSoil, setNewSoil] = useState("Loam");
@@ -30,6 +31,43 @@ export const FieldsPage: React.FC = () => {
   const [draftValidation, setDraftValidation] = useState<LandValidationResponse | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const draftStorageKey = user?.id ? `geopulse_field_draft_${user.id}` : "geopulse_field_draft_anon";
+
+  useEffect(() => {
+    try {
+      if (typeof sessionStorage === "undefined") return;
+      const raw = sessionStorage.getItem(draftStorageKey);
+      if (!raw) {
+        setPendingDraft(null);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0 && drawnPoints.length === 0) {
+        setPendingDraft(parsed);
+      }
+    } catch {
+      setPendingDraft(null);
+    }
+  }, [draftStorageKey]);
+
+  const persistDraft = (points: Array<[number, number]>) => {
+    try {
+      if (typeof sessionStorage === "undefined") return;
+      if (points.length > 0) {
+        sessionStorage.setItem(draftStorageKey, JSON.stringify(points));
+      } else {
+        sessionStorage.removeItem(draftStorageKey);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const clearSavedDraft = () => {
+    setPendingDraft(null);
+    persistDraft([]);
+  };
 
   const fieldsQuery = useQuery({
     queryKey: ["fields"],
@@ -101,6 +139,7 @@ export const FieldsPage: React.FC = () => {
       setDraftValidation(null);
       setDrawingMode(false);
       setDrawnPoints([]);
+      clearSavedDraft();
       setNewName("");
       setSelectedFieldId(created.id);
       qc.invalidateQueries({ queryKey: ["fields"] });
@@ -230,11 +269,12 @@ export const FieldsPage: React.FC = () => {
               onClick={() => {
                 setDrawingMode((prev) => !prev);
                 setDrawnPoints([]);
+                persistDraft([]);
               }}
               className="gp-btn-primary px-4 py-2.5 text-xs min-h-[42px]"
             >
               <Plus className="h-4 w-4" />
-              {drawingMode ? "Cancel Marking" : "Add New Field"}
+              {drawingMode ? t("Cancel Marking", "வரைவதை ரத்து செய்") : t("Add New Field", "புதிய வயல் சேர்க்க")}
             </button>
             <button
               type="button"
@@ -242,10 +282,41 @@ export const FieldsPage: React.FC = () => {
               className="gp-btn-secondary px-4 py-2.5 text-xs font-bold text-pine min-h-[42px] dark:text-white"
             >
               <Download className="h-4 w-4 text-emeraldgp dark:text-limegp" />
-              Download Field Map
+              {t("Download Field Map", "வயல் வரைபடம் பதிவிறக்கு")}
             </button>
           </div>
         </div>
+
+        {pendingDraft && !drawingMode && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+            <span>
+              {t(
+                `Saved polygon corner draft found (${pendingDraft.length} points).`,
+                `சேமிக்கப்பட்ட வயல் எல்லை வரைவு (${pendingDraft.length} புள்ளிகள்) உள்ளது.`
+              )}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawingMode(true);
+                  setDrawnPoints(pendingDraft);
+                  setPendingDraft(null);
+                }}
+                className="rounded-lg bg-emeraldgp px-3 py-1.5 font-bold text-white"
+              >
+                {t("Restore Draft", "வரைவை மீட்டெடு")}
+              </button>
+              <button
+                type="button"
+                onClick={clearSavedDraft}
+                className="rounded-lg border border-amber-400 px-3 py-1.5 font-semibold"
+              >
+                {t("Discard", "நிராகரி")}
+              </button>
+            </div>
+          </div>
+        )}
 
         {feedback && <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">{feedback}</div>}
         {errorMsg && <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">{errorMsg}</div>}
@@ -265,7 +336,12 @@ export const FieldsPage: React.FC = () => {
           drawnPoints={drawnPoints}
           onMapClickAddVertex={(lon, lat) => {
             setDraftValidation(null);
-            setDrawnPoints((prev) => [...prev, [lon, lat]]);
+            setPendingDraft(null);
+            setDrawnPoints((prev) => {
+              const next: Array<[number, number]> = [...prev, [lon, lat]];
+              persistDraft(next);
+              return next;
+            });
           }}
           onSelectField={(id) => setSelectedFieldId(id)}
         />
@@ -279,21 +355,33 @@ export const FieldsPage: React.FC = () => {
             className="gp-card p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm">Save Field Border ({drawnPoints.length} points placed)</h2>
+              <h2 className="font-bold text-sm">
+                {t(`Save Field Border (${drawnPoints.length} points placed)`, `வயல் எல்லையைச் சேமி (${drawnPoints.length} புள்ளிகள்)`)}
+              </h2>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setDrawnPoints((prev) => prev.slice(0, -1))}
-                  className="text-xs font-semibold text-[#606860] hover:underline"
+                  disabled={drawnPoints.length === 0}
+                  onClick={() =>
+                    setDrawnPoints((prev) => {
+                      const next = prev.slice(0, -1);
+                      persistDraft(next);
+                      return next;
+                    })
+                  }
+                  className="text-xs font-semibold text-[#606860] hover:underline disabled:opacity-40"
                 >
-                  Undo Point
+                  {t("Undo Point", "கடைசி புள்ளியை நீக்கு")}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDrawnPoints([])}
+                  onClick={() => {
+                    setDrawnPoints([]);
+                    clearSavedDraft();
+                  }}
                   className="text-xs font-semibold text-rose-600 hover:underline"
                 >
-                  Clear All
+                  {t("Clear All", "அனைத்தையும் அழி")}
                 </button>
               </div>
             </div>

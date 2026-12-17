@@ -99,7 +99,10 @@ export const SatelliteYieldPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold">{t("Crop Health from Satellite Images & Expected Harvest", "பயிர் நலம் & எதிர்பார்க்கப்படும் மகசூல்")}</h1>
           <p className="text-sm text-[#606860] dark:text-[#9EAFA0]">
-            Recent satellite photos of your field paired with a realistic harvest range estimate.
+            {t(
+              "Recent satellite photos of your field paired with a realistic harvest range estimate.",
+              "உங்கள் வயலின் சமீபத்திய செயற்கைக்கோள் படங்கள் மற்றும் எதிர்பார்க்கப்படும் மகசூல் வரம்பு."
+            )}
           </p>
         </div>
 
@@ -131,7 +134,7 @@ export const SatelliteYieldPage: React.FC = () => {
               {/* Optical Health Card */}
               <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 0 } as React.CSSProperties}>
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-base">Latest crop-health assessment</h2>
+                  <h2 className="font-bold text-base">{t("Latest crop-health assessment", "சமீபத்திய பயிர் நல மதிப்பீடு")}</h2>
                   <InfoBadge
                     informationType={healthQuery.data?.data_type || "CANOPY_SCREENING_FALLBACK"}
                     timestamp={healthQuery.data?.recorded_date}
@@ -167,7 +170,7 @@ export const SatelliteYieldPage: React.FC = () => {
               {/* Yield Outlook Card */}
               <div className="gp-card-interactive gp-stagger p-5 space-y-3" style={{ "--gp-idx": 1 } as React.CSSProperties}>
                 <div className="flex items-center justify-between">
-                  <h2 className="font-bold text-base">Expected Crop Production</h2>
+                  <h2 className="font-bold text-base">{t("Expected Crop Production", "எதிர்பார்க்கப்படும் பயிர் விளைச்சல்")}</h2>
                   {yieldQuery.data && (
                     <InfoBadge
                       informationType={yieldQuery.data.information_type}
@@ -210,7 +213,7 @@ export const SatelliteYieldPage: React.FC = () => {
             {/* NDVI Time Series Chart */}
             <div className="gp-card p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold text-base">Crop Greenness Over Past Weeks</h2>
+                <h2 className="font-bold text-base">{t("Crop Greenness Over Past Weeks", "கடந்த வாரங்களில் பயிர் பசுமை")}</h2>
                 <span className="text-xs text-[#606860]">
                   Change: {historyQuery.data?.growth_trend_pct?.toFixed(1) ?? "0.0"}%
                 </span>

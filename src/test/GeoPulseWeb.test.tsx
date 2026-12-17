@@ -18,6 +18,7 @@ import { ForgotPasswordPage, LoginPage } from "../pages/AuthPages";
 import { DashboardPage } from "../pages/DashboardPage";
 import { AdvisoryPage } from "../pages/AdvisoryPage";
 import { FieldsPage } from "../pages/FieldsPage";
+import { IrrigationSoilPage } from "../pages/IrrigationSoilPage";
 import { NotificationsPage, SettingsPage } from "../pages/NotificationsSettingsPages";
 import {
   apiClient,
@@ -1133,5 +1134,90 @@ describe("GeoPulse Web Farmer-First Redesign Verification", () => {
       expect(screen.getByText(/Rice Blast & Sheath Blight/)).toBeInTheDocument();
     });
     expect(screen.queryByText(/Waiting for clear sky view|Unavailable/i)).not.toBeInTheDocument();
+  });
+
+  it("persists user-scoped polygon draft, supports Restore Draft + Undo Point, and clears draft on logout", async () => {
+    setStoredToken("valid-jwt");
+    sessionStorage.setItem(
+      "geopulse_field_draft_1",
+      JSON.stringify([
+        [79.1635, 10.8145],
+        [79.1665, 10.8145],
+        [79.1665, 10.8165],
+      ])
+    );
+    vi.spyOn(apiClient, "get").mockImplementation(async (url: string) => {
+      if (url === "/api/v1/auth/me") {
+        return {
+          data: {
+            id: 1,
+            email: "f@farm.test",
+            full_name: "Farmer One",
+            farm_name: "Delta Plot",
+            total_area_ha: 2.0,
+            preferred_language: "en",
+            theme_preference: "LIGHT",
+            created_at: "2026-12-01T00:00:00Z",
+          },
+        } as never;
+      }
+      if (url === "/api/v1/fields/geojson") {
+        return { data: { type: "FeatureCollection", features: [] } } as never;
+      }
+      return { data: [] } as never;
+    });
+    vi.spyOn(apiClient, "post").mockResolvedValue({ data: {} } as never);
+
+    renderWithProviders(<FieldsPage />, "/fields");
+    const restoreBtn = await screen.findByRole("button", { name: "Restore Draft" });
+    fireEvent.click(restoreBtn);
+
+    expect(await screen.findByText(/Save Field Border \(3 points placed\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo Point" }));
+    expect(await screen.findByText(/Save Field Border \(2 points placed\)/)).toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem("geopulse_field_draft_1") || "[]")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: /Sign Out/i }));
+    await waitFor(() => {
+      expect(sessionStorage.getItem("geopulse_field_draft_1")).toBeNull();
+    });
+  });
+
+  it("switches advice page sections cleanly to Tamil localization with accessible headings", async () => {
+    setStoredToken("valid-jwt");
+    localStorage.setItem("geopulse_lang", "ta");
+    vi.spyOn(apiClient, "get").mockImplementation(async (url: string) => {
+      if (url === "/api/v1/auth/me") {
+        return {
+          data: {
+            id: 2,
+            email: "ta@farm.test",
+            full_name: "Tamil Farmer",
+            farm_name: "Cauvery Plot",
+            total_area_ha: 1.5,
+            preferred_language: "ta",
+            theme_preference: "LIGHT",
+            created_at: "2026-12-01T00:00:00Z",
+          },
+        } as never;
+      }
+      if (url === "/api/v1/fields") {
+        return {
+          data: [{ id: 12, name: "Kaveri Plot", crop_type: "Paddy", area_acres: 2.0, status: "Active", latitude: 10.8, longitude: 79.1 }],
+        } as never;
+      }
+      if (url.includes("/moisture")) {
+        return { data: { moisture_percentage: 42, status: "Optimal", watering_advice: "Good", information_type: "MODEL_ESTIMATED" } } as never;
+      }
+      if (url.includes("/irrigation")) {
+        return { data: { field_area_acres: 2.0, total_water_volume_litres: 0, total_water_volume_m3: 0, recommended_depth_mm: 0, daily_crop_water_demand_mm: 4.5, growth_stage: "vegetative" } } as never;
+      }
+      return { data: [] } as never;
+    });
+
+    renderWithProviders(<IrrigationSoilPage />, "/irrigation-soil");
+    expect(await screen.findByRole("heading", { level: 1, name: "உங்கள் வயலுக்கு நீர் தேவையா?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: /மதிப்பிடப்பட்ட வேர் பகுதி ஈரப்பதம்/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: /வயலில் நீங்கள் காண்பதைப் பதிவு செய்யுங்கள்/ })).toBeInTheDocument();
   });
 });

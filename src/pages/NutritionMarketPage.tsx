@@ -108,13 +108,16 @@ export const NutritionMarketPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold">{t("Market Prices, Fertilizer & Expenses", "சந்தை விலை, உரம் & செலவு")}</h1>
           <p className="text-sm text-[#606860] dark:text-[#9EAFA0]">
-            Local mandi crop prices, urea/DAP/MOP doses for your field, and your farm expense book.
+            {t(
+              "Local mandi crop prices, urea/DAP/MOP doses for your field, and your farm expense book.",
+              "உள்ளூர் மண்டி பயிர் விலைகள், உங்கள் வயலுக்கான யூரியா/டிஏபி/பொட்டாஷ் அளவுகள் மற்றும் பண்ணை செலவுப் புத்தகம்."
+            )}
           </p>
         </div>
 
         {(fertQuery.isError || marketGuidanceQuery.isError) && (
           <QueryErrorCard
-            title="Could not load market prices or fertilizer advice"
+            title={t("Could not load market prices or fertilizer advice", "சந்தை விலை அல்லது உர ஆலோசனையைப் பெற முடியவில்லை")}
             error={fertQuery.error || marketGuidanceQuery.error}
             onRetry={() => {
               void fertQuery.refetch();
@@ -133,7 +136,7 @@ export const NutritionMarketPage: React.FC = () => {
         {/* Local Market Prices (Top Priority on Market Page) */}
         <div className="gp-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Latest verified market trend</h2>
+            <h2 className="font-bold text-base">{t("Latest verified market trend", "சமீபத்திய சரிபார்க்கப்பட்ட சந்தை நிலவரம்")}</h2>
             {mkt && (
               <InfoBadge
                 informationType={mkt.information_type}
@@ -267,7 +270,7 @@ export const NutritionMarketPage: React.FC = () => {
         {/* Fertilizer Amounts + Optional Soil Health Card Numbers */}
         <div className="gp-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-base">Recommended nutrient management</h2>
+            <h2 className="font-bold text-base">{t("Recommended nutrient management", "பரிந்துரைக்கப்பட்ட ஊட்டச்சத்து மேலாண்மை")}</h2>
             {fert && (
               <InfoBadge
                 informationType={fert.information_type || "MODEL_ESTIMATED"}
@@ -352,7 +355,7 @@ export const NutritionMarketPage: React.FC = () => {
 
         {/* Budget & Expense Ledger */}
         <div className="gp-card p-5 space-y-4">
-          <h2 className="font-bold text-base">Farm Expense Book</h2>
+          <h2 className="font-bold text-base">{t("Farm Expense Book", "பண்ணை செலவுப் புத்தகம்")}</h2>
           {budgetQuery.data && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
               <div className="rounded-xl bg-surfacebg p-3 dark:bg-[#101510]">
@@ -413,7 +416,7 @@ export const NutritionMarketPage: React.FC = () => {
               disabled={addExpenseMutation.isPending}
               className="gp-btn-primary px-4 py-2 text-sm min-h-[44px]"
             >
-              Add Expense
+              {addExpenseMutation.isPending ? t("Saving...", "சேமிக்கிறது...") : t("Add Expense", "செலவைச் சேர்")}
             </button>
           </form>
         </div>

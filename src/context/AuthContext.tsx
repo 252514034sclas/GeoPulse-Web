@@ -89,6 +89,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSelectedFieldIdState(null);
     try {
       localStorage.removeItem(FIELD_KEY);
+      if (typeof sessionStorage !== "undefined") {
+        Object.keys(sessionStorage)
+          .filter((k) => k.startsWith("geopulse_field_draft_"))
+          .forEach((k) => sessionStorage.removeItem(k));
+      }
     } catch {
       // ignore
     }
@@ -128,6 +133,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSelectedFieldIdState(null);
     try {
       localStorage.removeItem(FIELD_KEY);
+      if (typeof sessionStorage !== "undefined") {
+        Object.keys(sessionStorage)
+          .filter((k) => k.startsWith("geopulse_field_draft_"))
+          .forEach((k) => sessionStorage.removeItem(k));
+      }
     } catch {
       // ignore
     }

@@ -35,6 +35,7 @@ export const CropAdviceSubNav: React.FC = () => {
     { path: "/irrigation", label: t("Water & Soil", "நீர் & மண்") },
     { path: "/satellite", label: t("Crop Health & Harvest", "பயிர் நலம் & மகசூல்") },
   ];
+
   return (
     <div
       className="inline-flex flex-wrap gap-1.5 rounded-2xl gp-glass-panel p-1.5"
@@ -43,6 +44,7 @@ export const CropAdviceSubNav: React.FC = () => {
     >
       {tabs.map((tab) => {
         const active = location.pathname === tab.path;
+
         return (
           <Link
             key={tab.path}
@@ -98,6 +100,11 @@ export const Layout: React.FC<LayoutProps> = ({
   const activeField =
     fields.find((f) => f.id === selectedFieldId) || fields[0] || null;
 
+  const formatFieldArea = (acres?: number | null) => {
+    const val = Number(acres);
+    return Number.isFinite(val) && val > 0 ? `${val.toFixed(1)} ac` : t("area not set", "பரப்பு அமைக்கப்படவில்லை");
+  };
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surfacebg dark:bg-pine text-pine dark:text-white">
       {/* Desktop Sidebar */}
@@ -115,6 +122,7 @@ export const Layout: React.FC<LayoutProps> = ({
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5" aria-label="Main navigation">
           {navItems.map((item) => {
             const Icon = item.icon;
+
             return (
               <Link
                 key={item.path}
@@ -177,6 +185,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <nav className="mt-4 flex-1 space-y-1.5 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
+
                 return (
                   <Link
                     key={item.path}
@@ -241,7 +250,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-pine dark:text-white truncate">
                   {activeField
-                    ? `${activeField.name} · ${activeField.crop_type} (${activeField.area_acres.toFixed(1)} ac)`
+                    ? `${activeField.name} · ${activeField.crop_type} (${formatFieldArea(activeField.area_acres)})`
                     : t("Add your first field to start", "தொடங்க உங்கள் முதல் வயலை சேர்க்கவும்")}
                 </div>
               </div>
@@ -299,7 +308,7 @@ export const Layout: React.FC<LayoutProps> = ({
               >
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.name} ({f.crop_type} · {f.area_acres.toFixed(1)} ac)
+                    {f.name} ({f.crop_type} · {formatFieldArea(f.area_acres)})
                   </option>
                 ))}
               </select>
@@ -326,6 +335,7 @@ export const Layout: React.FC<LayoutProps> = ({
             { path: "/notifications", label: t("Alerts", "எச்சரிக்கை"), icon: Bell, active: location.pathname === "/notifications", badge: unreadAlertsCount },
           ].map((item) => {
             const Icon = item.icon;
+
             return (
               <Link
                 key={item.path}
