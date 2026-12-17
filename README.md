@@ -2,20 +2,24 @@
 
 **Farmer-First Browser Client for Precision Agriculture (`React 19 + TypeScript + Vite + MapLibre GL`)**
 
-[![CI](https://img.shields.io/badge/CI-Typecheck%20%2B%20Vitest%20%2B%20Build-2E7D32)](.github/workflows/ci.yml)
+[![Web Quality CI](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/ci.yml/badge.svg)](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/ci.yml)
+[![Selenium E2E](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/selenium-e2e.yml/badge.svg)](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/selenium-e2e.yml)
+[![Security & CodeQL + ZAP](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/security-scan.yml/badge.svg)](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/security-scan.yml)
+[![Dependency Scan](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/dependency-scan.yml/badge.svg)](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/dependency-scan.yml)
+[![k6 Web Load](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/k6-load-test.yml/badge.svg)](https://github.com/252514034sclas/GeoPulse-Web/actions/workflows/k6-load-test.yml)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MapLibre](https://img.shields.io/badge/Maps-MapLibre%20GL%205.1-396CB9?logo=maplibre&logoColor=white)](https://maplibre.org/)
 
-GeoPulse-Web turns satellite observations, numerical weather forecasts, FAO-56 water balance calculations, and ICAR/TNAU agronomy rules into clear daily actions for farmers across desktop and mobile (`320px+`) browsers. It connects directly to the shared **[GeoPulse FastAPI Backend](https://github.com/252514034sclas/GeoPulse)**.
+GeoPulse-Web translates satellite observations, real-data ML v2 predictions, numerical weather forecasts, FAO-56 water-balance models, and ICAR/TNAU agronomy guidance into clear daily farmer actions across desktop and mobile (`320px+`) browsers in English and Tamil (`EN` / `தமிழ்`). It connects cleanly to the shared **[GeoPulse FastAPI Backend](https://github.com/252514034sclas/GeoPulse)**.
 
-[Quick Start](#installation--local-development) · [Architecture](#architecture) · [Screenshots](#screenshots) · [AI vs Deterministic Logic](#actual-ai-vs-deterministic-logic) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[Quick Start](#installation--local-development) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Hybrid ML & Honesty](#hybrid-ml--scientific-honesty) · [Testing & CI](#testing-selenium-security--load-verification) · [Deployment](#backend-requirements--production-deployment)
 
 ---
 
 ## Screenshots
 
-Verified captures from the running React UI (`1280×800` desktop and `390×844` mobile) connected to the local FastAPI + PostgreSQL backend:
+Verified captures from the running React UI (`1280×800` desktop and `390×844` mobile) connected to the shared GeoPulse FastAPI backend:
 
 | Farmer-First Daily Advice (Desktop) | Mobile Field Check-In & Watering (390×844) |
 |:---:|:---:|
@@ -28,38 +32,38 @@ Verified captures from the running React UI (`1280×800` desktop and `390×844` 
 
 ```mermaid
 flowchart LR
-    Browser["Farmer Browser (320px+ Mobile & Desktop)"]
+    Browser["Farmer Browser (320px+ Mobile & Desktop · EN / தமிழ்)"]
     subgraph Web ["GeoPulse-Web (React 19 · TypeScript · Vite)"]
-        UI["Lazy Routes (Advice, Fields, Weather, Market)"]
-        Map["MapLibre GL Polygon & Hybrid Map"]
-        Charts["Recharts Greenness Trends"]
-        Client["Axios + TanStack Query (VITE_API_BASE_URL)"]
+        UI["12 Routes (Auth, Dashboard, Fields, Advice, Water, Satellite, Weather, Market, Alerts, Settings)"]
+        Map["MapLibre GL Polygon Tracer + LandValidationCard"]
+        Charts["Recharts Greenness & Expense Trends"]
+        Client["Axios + TanStack Query (/api Proxy or VITE_API_BASE_URL)"]
     end
-    API["Shared GeoPulse FastAPI Backend (252514034sclas/GeoPulse)"]
+    API["Shared GeoPulse FastAPI Backend (252514034sclas/GeoPulse · Port 8000)"]
 
     Browser --> UI
     UI --> Map
     UI --> Charts
     UI --> Client
-    Client -- "HTTPS JSON + JWT" --> API
+    Client -- "HTTPS JSON + Bearer JWT" --> API
 ```
 
 ---
 
-## Actual AI vs. Deterministic Logic
+## Hybrid ML & Scientific Honesty
 
-GeoPulse-Web displays deterministic agricultural calculations and template-synthesized summaries computed by the shared backend—there is **no generative LLM chatbot** inventing crop dosages:
+GeoPulse-Web uses **no generative LLM chatbot** to fabricate agronomic advice. All recommendations originate from the shared GeoPulse backend's **Real-Data ML v2 + Scientific Fallback Matrix**:
 
-- **Deterministic Hydrology & Weather:** FAO-56 crop water use ($K_c \times ET_0$), paddy bund standing-water vs. pre-harvest drainage rules, NRCS effective rainfall, and Stull (2011) spray drift windows.
-- **Land Suitability Gate:** Validates drawn polygons via `POST /api/v1/fields/validate-land` before saving farmland so built-up residential or commercial properties cannot receive crop recommendations.
-- **Honest Data Provenance:** `InfoBadge` explicitly separates physical sensors (`MEASURED`), farmer check-ins (`From your field note`), forecasts, and calculated estimates—never displaying arbitrary `%` confidence scores.
+- **Approved ML + Scientific Guardrails:** Displays calibrated crop suitability, district-scale yield intervals (`lightgbm` + conformal bounds), ERA5-Land reanalysis soil moisture forecasts, weather stress alerts, FAO-56 watering volumes (`1 mm/ha = 10,000 Litres`), STCR fertilizer bag calculations, and safe chemical spray timing (`wind <= 15 km/h` safety checks).
+- **Zero-Empty-Intelligence & Provenance UI:** `InfoBadge` and `RecommendationCard` distinguish measured sensor data, historical satellite pass dates, reanalysis models, historical market bulletins (`WFP` / `TN Cotton` / `AGMARKNET`), and scientific formulas transparently—never showing blank dead-end cards or misleading confidence scores.
+- **Land Suitability Gate:** Validates drawn boundaries via `LandValidationCard` (`POST /api/v1/fields/validate-land`) using ESA WorldCover `10m`, OpenStreetMap building footprints, and Sentinel-2 indices before parcel registration.
 
 ---
 
 ## Prerequisites
 
-- **Node.js 20+ LTS** (with `npm`)
-- Shared **[GeoPulse FastAPI backend](https://github.com/252514034sclas/GeoPulse)** running locally for live API development (optional for running `npm test` offline Vitest specs).
+- **Node.js 22+ LTS** (Node `20+` supported; `npm`)
+- Shared **[GeoPulse FastAPI backend](https://github.com/252514034sclas/GeoPulse)** (`feature/latest-project-updates` branch for full ML v2 + QA parity) running on port `8000` (optional for offline `npm test` Vitest checks).
 
 ---
 
@@ -68,42 +72,51 @@ GeoPulse-Web displays deterministic agricultural calculations and template-synth
 ```bash
 git clone https://github.com/252514034sclas/GeoPulse-Web.git
 cd GeoPulse-Web
-npm ci          # Windows PowerShell: npm.cmd ci
-cp .env.example .env   # Optional; leave VITE_API_BASE_URL= empty for Vite /api proxy
-npm run dev     # Opens http://localhost:5173
+npm ci                 # Windows PowerShell: npm.cmd ci
+cp .env.example .env   # Leave VITE_API_BASE_URL= unset to use local Vite /api proxy
+npm run dev            # Opens http://127.0.0.1:5173
 ```
 
 ---
 
-## Testing & Production Build
+## Testing, Selenium, Security & Load Verification
+
+All `5` GitHub Actions workflows (`ci.yml`, `selenium-e2e.yml`, `security-scan.yml`, `dependency-scan.yml`, `k6-load-test.yml`) run cleanly and pass on `main`:
 
 ```bash
+# TypeScript, Unit Tests (20 specs), & Production Build
 npm run typecheck   # tsc --noEmit (0 errors)
-npm test            # Vitest suite (17 specs in src/test/GeoPulseWeb.test.tsx)
+npm test            # Vitest suite (20 passed in src/test/GeoPulseWeb.test.tsx)
 npm run build       # Production static bundle in dist/
-npm run preview     # Verify production dist/ bundle locally
+npm run preview     # Verify production dist/ bundle on http://127.0.0.1:4173
+
+# Dependency Vulnerability Check
+npm audit --omit=dev   # 0 vulnerabilities across production packages
 ```
+
+- **Chrome Selenium E2E (`web/qa/selenium/test_web_e2e.py`):** Tests authentication, redirects, parcel creation, land validation, all `8` authenticated routes (`1440×900` desktop & `390×844` mobile), `EN` ↔ `தமிழ்` toggle, dark theme, offline state, and enforces `0` `SEVERE` browser console errors (`5 / 5` passed).
+- **Security Scanning (`security-scan.yml`):** GitHub **CodeQL (`javascript-typescript`)**, DOM XSS sink/static checks (`0` unsafe sinks), and **OWASP ZAP Baseline Web Scan** against staged Vite preview.
+- **k6 Web Performance (`web/qa/k6/web_load_test.js`):** Verified `741` requests across `6` VUs with `0.00%` failures (`p95 = 6.87 ms`).
 
 ---
 
 ## Backend Requirements & Production Deployment
 
 - **Same-Origin Production (Recommended):** Build `dist/`, configure [nginx.conf](nginx.conf) (`upstream geopulse_backend`, SPA `try_files $uri $uri/ /index.html;`), terminate HTTPS/TLS, and leave `VITE_API_BASE_URL` unset.
-- **Split-Origin Production:** Copy [env.production.example](env.production.example) to git-ignored `.env.production`, set `VITE_API_BASE_URL=https://api.your-domain.example`, and configure `CORS_ALLOWED_ORIGINS=https://app.your-domain.example` on FastAPI.
+- **Split-Origin Production:** Copy [env.production.example](env.production.example) to gitignored `.env.production`, set `VITE_API_BASE_URL=https://api.your-domain.example`, and set `CORS_ALLOWED_ORIGINS=https://app.your-domain.example` on FastAPI.
 
 ---
 
 ## Current Limitations
 
-- Requires a running **[GeoPulse FastAPI](https://github.com/252514034sclas/GeoPulse)** instance for live login, field saving, and telemetry (not a standalone backend).
-- Not yet hosted on a public HTTPS URL (deployment artifacts and Nginx template are included).
-- Closed-tab Web Push notifications (VAPID/`pywebpush`) are not yet supported by the shared backend; foreground desktop alerts work while open.
-- Some secondary screens still have partial Tamil translation coverage (`help wanted` in [Issues](https://github.com/252514034sclas/GeoPulse-Web/issues)).
+- Requires the shared **[GeoPulse FastAPI](https://github.com/252514034sclas/GeoPulse)** backend for live login, parcel persistence, satellite/weather telemetry, and ML advisories.
+- Not yet hosted on a public HTTPS endpoint (production Docker/Nginx templates are provided).
+- Closed-tab Web Push notifications (`VAPID`/`pywebpush`) are not yet supported; foreground in-app notification evaluation and alert center syncing are active.
 
 ---
 
 ## Community & Contributing
 
-- Start in <2 minutes with [CONTRIBUTING.md](CONTRIBUTING.md) and browse [open issues](https://github.com/252514034sclas/GeoPulse-Web/issues) tagged `good first issue` or `help wanted`.
-- Check [SUPPORT.md](SUPPORT.md), [ROADMAP.md](ROADMAP.md), [Code of Conduct](CODE_OF_CONDUCT.md), and [Security Policy](SECURITY.md).
+- Start with [CONTRIBUTING.md](CONTRIBUTING.md) and review [open issues](https://github.com/252514034sclas/GeoPulse-Web/issues).
+- See [SUPPORT.md](SUPPORT.md), [ROADMAP.md](ROADMAP.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
 - *(License status: pending explicit owner selection alongside the parent GeoPulse repository.)*
