@@ -1,0 +1,32 @@
+GeoPulse-Web — Farmer-First Precision Agriculture Web Client
+Copyright 2026 Nithish T
+
+Author & Maintainer: Nithish T
+LinkedIn: https://www.linkedin.com/in/nithish101
+GitHub:   https://github.com/252514034sclas
+Official Repositories:
+  - Web Client:        https://github.com/252514034sclas/GeoPulse-Web
+  - Android & Backend: https://github.com/252514034sclas/GeoPulse
+
+CUSTOM ATTRIBUTION REQUIREMENT (Apache License 2.0, Section 4(d)):
+Any redistribution or Derivative Work incorporating substantial portions of
+GeoPulse-Web must retain a readable copy of this attribution notice in its NOTICE
+file, documentation, or user-visible "About / Attributions" interface, naming
+Nithish T (https://www.linkedin.com/in/nithish101) and the GeoPulse project
+with links to the official repositories above, together with prominent notices
+of any modifications made (Section 4(b)).
+
+Note: The names "GeoPulse" and "GeoPulse-Web" and associated logos remain
+subject to Section 6 (Trademarks) of the Apache License 2.0 and may not be used
+to endorse or promote modified derivative products without prior written
+permission.
+
+========================================================================
+Third-Party Frontend, Map & Data Attributions
+========================================================================
+
+- MapLibre GL JS (BSD-3-Clause) and OpenStreetMap Overpass footprints
+  (© OpenStreetMap contributors, ODbL).
+- Weather, satellite & agronomic intelligence surfaced from the shared GeoPulse
+  backend using Open-Meteo (CC BY 4.0), ESA WorldCover 10m (CC BY 4.0),
+  Copernicus Sentinel-2 L2A, NASA POWER, ISRO Bhoonidhi, FAO-56, and ICAR/TNAU.

@@ -10,6 +10,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![MapLibre](https://img.shields.io/badge/Maps-MapLibre%20GL%205.1-396CB9?logo=maplibre&logoColor=white)](https://maplibre.org/)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 GeoPulse-Web translates satellite observations, real-data ML v2 predictions, numerical weather forecasts, FAO-56 water-balance models, and ICAR/TNAU agronomy guidance into clear daily farmer actions across desktop and mobile (`320px+`) browsers in English and Tamil (`EN` / `தமிழ்`). It connects cleanly to the shared **[GeoPulse FastAPI Backend](https://github.com/252514034sclas/GeoPulse)**.
 
@@ -119,4 +120,11 @@ npm audit --omit=dev   # 0 vulnerabilities across production packages
 
 - Start with [CONTRIBUTING.md](CONTRIBUTING.md) and review [open issues](https://github.com/252514034sclas/GeoPulse-Web/issues).
 - See [SUPPORT.md](SUPPORT.md), [ROADMAP.md](ROADMAP.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
-- *(License status: pending explicit owner selection alongside the parent GeoPulse repository.)*
+
+---
+
+## License & Attribution
+
+GeoPulse-Web is licensed under the **[Apache License, Version 2.0](LICENSE)** (`Apache-2.0`).
+
+- **Custom Attribution (`NOTICE`):** Per **Section 4(d)** of the Apache License 2.0, any redistribution or derivative work must preserve the attribution notice in **[NOTICE](NOTICE)**, crediting **Nithish T** ([LinkedIn](https://www.linkedin.com/in/nithish101) · [GitHub](https://github.com/252514034sclas)) and the GeoPulse repositories, alongside `MapLibre GL` (`BSD-3-Clause`), `OpenStreetMap` (`ODbL`), `Open-Meteo` (`CC BY 4.0`), and `ESA WorldCover` (`CC BY 4.0`) attributions.

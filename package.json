@@ -2,6 +2,7 @@
   "name": "geopulse-web",
   "private": true,
   "version": "1.0.0",
+  "license": "Apache-2.0",
   "type": "module",
   "description": "GeoPulse Web — Farmer-first precision agriculture client sharing the GeoPulse FastAPI backend.",
   "scripts": {
